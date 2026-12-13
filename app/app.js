@@ -5,7 +5,7 @@ import { remoteApi, OfflineError } from './api.js';
 import { WAGES, RENT } from './data.js';
 
 const LIVE = remoteApi();
-const S = { demo: false, demoApi: null, actions: {}, timer: null, filter: { kind: 'all', sphere: '' }, map: null };
+const S = { demo: false, demoApi: null, actions: {}, timer: null, filter: { kind: 'all', sphere: '' }, map: null, role: '', dirty: false };
 
 // ───────── утилиты ─────────
 
@@ -38,13 +38,11 @@ function device() {
 
 const prof = (id) => name(byId(L.PROFESSIONS, id)) || id;
 const sphere = (id) => name(byId(L.SPHERES, id)) || id;
-const offerName = (id) => name(byId(L.OFFERS, id));
+const offerName = (id) => t(`offer_${id}`);
 const placeName = (id) => t(`pl_${id}`);
 const incomeName = (id) => name(byId(L.INCOME, id));
+const eduName = (id) => t(`edu_${id}`);
 const clsName = (c) => `${c.grade} «${c.letter || ''}»${c.school ? `, ${schoolName(c.school)}` : ''}`;
-const COLORS = ['#0f7c83', '#8a5a00', '#c0392b', '#6c4bb4', '#1d7a36', '#2471a3', '#b9770e', '#a93263', '#117864', '#7d6608', '#5b2c6f', '#d35400', '#1f618d', '#239b56', '#943126', '#4d5656'];
-const color = (sphereId) => COLORS[Math.max(0, L.SPHERES.findIndex((s) => s.id === sphereId)) % COLORS.length];
-
 const when = (iso) => formatWhen(new Date(iso), lang());
 function localInput(ms) {
   const d = new Date(ms);
@@ -52,9 +50,39 @@ function localInput(ms) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+// У каждой сферы свой цвет двери и свой значок (значки — в index.html, #i-s-…). Белый текст читается на всех.
+const COLORS = {
+  mining: '#a3441b', industry: '#3a47b0', energy: '#9a6700', construction: '#c0392b', transport: '#1c6fa8', it: '#6339c9',
+  finance: '#157a50', health: '#c2334f', education: '#0e7f76', state: '#283b78', professional: '#7a3e9e', trade: '#b04f00',
+  service: '#a61e6e', agro: '#4a7614', creative: '#b4366f', business: '#3d4859',
+};
+const color = (id) => COLORS[id] || COLORS.business;
+const ic = (id, cls = '') => `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const mi = (id, cls = '') => `<span class="mi${cls ? ` ${cls}` : ''}">${ic(id)}</span>`;
+const note = (icon, text, kind = '') => `<p class="note${kind ? ` ${kind}` : ''}">${ic(icon)}<span>${esc(text)}</span></p>`;
+const empty = (icon, title, body = '', actions = '') => `<div class="empty">${mi(icon, 'xl')}<h3>${esc(title)}</h3>${body ? `<p>${esc(body)}</p>` : ''}${actions}</div>`;
+const stBadge = (s) => `<span class="badge st-${s}">${esc(t(`st_${s}`))}</span>`;
+const kt = (v) => t('k_tenge', { n: Math.round(v / 1000).toLocaleString('ru-RU') });
+// места в группе: встреча собирается, когда запросов трое
+const seats = (k, max = 3) => `<span class="seats" role="img" aria-label="${Math.min(k, max)}/${max}">${Array.from({ length: max }, (_, i) => `<i${i < k ? ' class="on"' : ''}>${ic('user')}</i>`).join('')}<b>${Math.min(k, max)}/${max}</b></span>`;
+// поле кода из клеток: настоящий input поверх клеток, поэтому работают вставка и автозаполнение
+const otp = (nm, len, id, numeric = false) => `<div class="otp" style="--n:${len}">
+  <input id="${id}" name="${nm}" maxlength="${len}" required ${numeric ? `inputmode="numeric" pattern="[0-9]{${len}}" autocomplete="one-time-code"` : 'autocapitalize="characters" autocomplete="off" spellcheck="false"'}>
+  ${'<span class="otp-c"></span>'.repeat(len)}</div>`;
+function paintOtp(input) {
+  const cells = input.parentElement.querySelectorAll('.otp-c');
+  const focused = document.activeElement === input;
+  cells.forEach((c, i) => {
+    c.textContent = input.value[i] || '';
+    c.classList.toggle('cur', focused && i === Math.min(input.value.length, cells.length - 1));
+  });
+}
+
 function toast(msg, ms = 3500) {
   const el = $('#toast');
   el.textContent = msg;
+  el.hidden = true;
+  void el.offsetWidth; // перезапуск анимации появления
   el.hidden = false;
   clearTimeout(toast.t);
   toast.t = setTimeout(() => { el.hidden = true; }, ms);
@@ -72,11 +100,12 @@ async function share(text) {
   if (navigator.share) { try { await navigator.share({ text }); return; } catch {} }
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
-function shareBox(label, text, { warn = '' } = {}) {
-  return `<div class="linkbox"><b>${esc(label)}</b>${warn ? `<p class="warn">${esc(warn)}</p>` : ''}
-    <code>${esc(text)}</code>
-    <div class="row"><button class="btn small" data-a="copy" data-text="${esc(text)}">${t('copy')}</button>
-    <button class="btn small ghost" data-a="share" data-text="${esc(text)}">${t('share')}</button></div></div>`;
+function shareBox(label, text, { warn = '', icon = 'link' } = {}) {
+  return `<div class="share"><div class="share-h">${ic(icon)}<span>${esc(label)}</span></div>
+    <p class="share-t">${esc(text)}</p>
+    <div class="row wrap"><button class="btn sm" data-a="copy" data-text="${esc(text)}">${ic('copy')}${t('copy')}</button>
+    <button class="btn sm ghost" data-a="share" data-text="${esc(text)}">${ic('share')}${t('share')}</button></div>
+    ${warn ? note('alert', warn, 'warn') : ''}</div>`;
 }
 
 // ───────── доступ к API ─────────
@@ -107,68 +136,120 @@ window.addEventListener('online', flushQueue);
 
 // ───────── каркас страницы ─────────
 
-function view(html) {
-  const demoBar = S.demo ? `
-    <div class="demobar">
-      <div class="ribbon">${t('demo_ribbon')}</div>
-      <nav class="roles">
-        <a href="#/demo/student">${t('role_student')}</a>
-        <a href="#/demo/me">${t('role_me')}</a>
-        <a href="#/demo/parent">${t('role_parent')}</a>
-        <a href="#/demo/teacher">${t('role_teacher')}</a>
-        <a href="#/demo/psych">${t('role_psych')}</a>
-        <button data-a="demo_reset" title="${esc(t('demo_reset'))}">↺</button>
-      </nav>
-      <details><summary>?</summary><p>${t('demo_hint')}</p></details>
-    </div>` : '';
-  $('#main').innerHTML = demoBar + html;
-  if (S.lastHash !== location.hash) { S.lastHash = location.hash; window.scrollTo(0, 0); }
-}
-function fail(e) {
-  const msg = e instanceof OfflineError ? t('offline') : e.message === 'no_server' ? '' : t('error', { e: e.message });
-  if (e.message === 'no_server') {
-    view(`<div class="card"><p>${t('no_server')}</p>
-      <a class="btn wide" href="#/demo">${t('demo_jury')}</a></div>`);
-    return;
-  }
-  view(`<div class="card"><p class="err">${esc(msg)}</p><a class="btn ghost" href="${href('')}">${t('home')}</a></div>`);
-}
-function errBox(code) {
-  return `<div class="card"><p class="err">${esc(terr(code))}</p><a class="btn ghost" href="${href('')}">${t('home')}</a></div>`;
-}
-function headerRender() {
+// вкладки демо: [маршрут, значок]; второе — к какой вкладке относится экран
+const ROLES = [['student', 'door'], ['me', 'ticket'], ['parent', 'home'], ['teacher', 'board'], ['psych', 'shield']];
+const ROLE_OF = { '': 'student', student: 'student', c: 'student', city: 'student', me: 'me', parent: 'parent', p: 'parent', e: 'parent', teacher: 'teacher', t: 'teacher', new: 'teacher', hall: 'teacher', psych: 'psych', s: 'psych' };
+
+function chrome() {
   $('#lang-kz').classList.toggle('on', lang() === 'kz');
   $('#lang-ru').classList.toggle('on', lang() === 'ru');
   $('#home-link').setAttribute('href', href(''));
+  document.body.classList.toggle('is-demo', S.demo);
+  const bar = $('#demobar');
+  const tabs = $('#tabbar');
+  bar.hidden = !S.demo;
+  tabs.hidden = !S.demo;
+  if (!S.demo) { bar.innerHTML = ''; tabs.innerHTML = ''; return; }
+  bar.innerHTML = `<div class="demobar-in">
+      <span class="demotag">${t('demo_tag')}</span><span class="demotxt">${t('demo_ribbon')}</span>
+      <button class="iconbtn" data-a="demo_help" aria-expanded="false" aria-label="${esc(t('demo_how'))}" title="${esc(t('demo_how'))}">${ic('help')}</button>
+      <button class="iconbtn" data-a="demo_reset" aria-label="${esc(t('demo_reset'))}" title="${esc(t('demo_reset'))}">${ic('reset')}</button>
+    </div>
+    <ol class="demohelp" hidden>${[1, 2, 3, 4, 5].map((i) => `<li>${t(`demo_step${i}`)}</li>`).join('')}</ol>`;
+  tabs.innerHTML = ROLES.map(([r, icon]) => `<a href="#/demo/${r}"${S.role === r ? ' class="on" aria-current="page"' : ''}>${ic(icon)}<span>${t(`role_${r}`)}</span></a>`).join('');
+}
+
+function view(html, { stage = '', wide = false, dark = false } = {}) {
+  $('#stage').innerHTML = stage;
+  const m = $('#main');
+  m.className = wide ? 'wide' : '';
+  m.innerHTML = html;
+  document.body.classList.toggle('dark', dark);
+  if (S.lastHash !== location.hash) { S.lastHash = location.hash; window.scrollTo(0, 0); }
+}
+function fail(e) {
+  if (e.message === 'no_server') {
+    view(empty('door', t('no_server'), '', `<a class="btn gold" href="#/demo">${ic('spark')}${t('demo_jury')}</a>`));
+    return;
+  }
+  const off = e instanceof OfflineError;
+  view(empty(off ? 'wifioff' : 'alert', off ? t('offline') : t('error', { e: e.message }), '', `<a class="btn ghost" href="${href('')}">${t('home')}</a>`));
+}
+function errBox(code) {
+  return empty('alert', terr(code), '', `<a class="btn ghost" href="${href('')}">${t('home')}</a>`);
+}
+
+// шторка снизу (на широком экране — окно по центру)
+function sheet(html, c) {
+  const root = $('#sheet');
+  root.innerHTML = `<div class="overlay" data-a="close_sheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" style="--c:${c}">${html}</div>`;
+  document.body.classList.add('locked');
+  void root.offsetWidth; // чтобы сработал переход
+  root.classList.add('open');
+  $('.sheet', root).focus({ preventScroll: true });
+}
+function closeSheet(now = false) {
+  const root = $('#sheet');
+  root.classList.remove('open');
+  document.body.classList.remove('locked');
+  if (now) { root.innerHTML = ''; return; }
+  setTimeout(() => { if (!root.classList.contains('open')) root.innerHTML = ''; }, 320);
 }
 
 // ───────── главная ─────────
 
+// Фасад: 40 дверей — примерно столько взрослых рядом с одним классом. Часть светится, часть иногда загорается.
+const LIT = [1, 4, 6, 9, 12, 15, 17, 20, 22, 27, 29, 31, 34, 38];
+const BLINK = [2, 11, 25, 36];
+function facade() {
+  let k = 0;
+  return Array.from({ length: 40 }, (_, i) => {
+    if (LIT.includes(i)) return `<i class="on" style="--k:${k++}"></i>`;
+    if (BLINK.includes(i)) return `<i class="blink" style="--k:${BLINK.indexOf(i) * 2 + 1}"></i>`;
+    return '<i></i>';
+  }).join('');
+}
+const strip = (lit) => Array.from({ length: 40 }, (_, i) => (i < lit ? `<i class="on" style="--k:${i}"></i>` : '<i></i>')).join('');
+const menuRow = (to, icon, title, sub = '') => `<a href="${to}">${mi(icon)}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ic('chev', 'chev')}</a>`;
+
 async function home() {
   const code = store.get('my_code');
   const saved = store.get('saved', []);
+  const stage = `<section class="stage home"><div class="stage-in">
+    <div class="facade" aria-hidden="true">${facade()}</div>
+    <div class="stage-copy">
+      <h1>${t('home_title')}</h1>
+      <p class="lead">${t('tagline')}</p>
+      <form class="codebox" data-a="go_code" novalidate>
+        <label class="lbl" for="class-code">${t('home_code')}</label>
+        ${otp('code', 6, 'class-code')}
+        <button class="btn gold wide">${t('open')}${ic('arrow')}</button>
+        <small>${t('home_code_hint')}</small>
+      </form>
+      ${code ? `<a class="btn glass wide" href="${href(`c/${esc(code)}`)}">${ic('door')}${t('my_class_map')} · ${esc(code)}</a>` : ''}
+      <a class="btn glass wide" href="#/demo/student">${ic('spark')}${t('demo_jury')}</a>
+    </div>
+  </div></section>`;
   view(`
-    <section class="hero"><h1>40 есік</h1><p>${t('tagline')}</p></section>
-    ${code ? `<a class="btn wide" href="${href(`c/${esc(code)}`)}">${t('my_class_map')} · ${esc(code)}</a>` : ''}
-    <form class="card" data-a="go_code">
-      <label>${t('home_code')}
-        <input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC234" class="code-input"></label>
-      <small class="muted">${t('home_code_hint')}</small>
-      <button class="btn wide">${t('open')}</button>
-    </form>
-    <nav class="list">
-      <a href="${href('me')}">${t('my_requests')}</a>
-      <a href="${href('city')}">${t('city_map')}</a>
-      <a href="${href('new')}">${t('teacher_new')}</a>
-      <a href="#/demo/student">${t('demo_jury')}<small>${t('demo_jury_hint')}</small></a>
+    <h2 class="h-sec">${t('how_title')}</h2>
+    <ol class="steps3">
+      <li>${mi('door')}<b>${t('how1')}</b><span>${t('how1_sub')}</span></li>
+      <li>${mi('users')}<b>${t('how2')}</b><span>${t('how2_sub')}</span></li>
+      <li>${mi('key')}<b>${t('how3')}</b><span>${t('how3_sub')}</span></li>
+    </ol>
+    <nav class="menu">
+      ${menuRow(href('me'), 'ticket', t('my_requests'))}
+      ${menuRow(href('city'), 'city', t('city_map'), t('city_map_sub'))}
+      ${menuRow(href('new'), 'board', t('teacher_new'), t('teacher_new_sub'))}
     </nav>
-    ${saved.length ? `<h3>${t('saved_here')}</h3><nav class="list">${saved.map((s) => `
-      <a href="#/${s.kind === 'teacher' ? 't' : 'e'}/${esc(s.token)}">${esc(s.kind === 'teacher'
-        ? t('saved_teacher', { cls: s.cls }) : t('saved_parent', { n: s.n, cls: s.cls }))}</a>`).join('')}</nav>` : ''}
-    <p class="muted center">${t('privacy_line')}</p>`);
+    ${saved.length ? `<h2 class="h-sec">${t('saved_here')}</h2><nav class="menu">${saved.map((s) => (s.kind === 'teacher'
+      ? menuRow(`#/t/${esc(s.token)}`, 'board', t('saved_teacher', { cls: s.cls }))
+      : menuRow(`#/e/${esc(s.token)}`, 'door', t('saved_parent', { n: s.n, cls: s.cls })))).join('')}</nav>` : ''}
+    <p class="privacy">${ic('lock')}${t('privacy_line')}</p>`, { stage });
   S.actions.go_code = (f) => {
     const c = f.code.value.trim().toUpperCase();
-    if (c) location.hash = href(`c/${c}`);
+    if (c.length < 6) { toast(t('home_code_short')); f.code.focus(); return; }
+    location.hash = href(`c/${c}`);
   };
 }
 
@@ -180,22 +261,17 @@ function remember(entry) {
 
 // ───────── карта класса / города ─────────
 
-function pathLine(k) {
-  return name(byId(L.EDU, k.edu));
-}
-function doorTile(k) {
-  const tags = [
-    k.returned ? `<span class="tag">${t('returned')}</span>` : '',
-    k.scope === 'school' ? `<span class="tag soft">${t('scope_school')}</span>` : '',
-    k.scope === 'city' && S.map?.class ? `<span class="tag soft">${t('scope_city')}</span>` : '',
-  ].join('');
-  return `<button class="door" style="--c:${color(k.sphere)}" data-a="open_card" data-id="${k.id}">
-    <span class="num">${k.scope === 'class' ? t('card_n', { n: k.number }) : '&nbsp;'}</span>
+function door(k, i = 0) {
+  const plate = !S.map?.class ? '' : k.scope === 'class' ? t('card_n', { n: k.number }) : t(`scope_${k.scope}`);
+  const meta = k.meeting ? `${ic('calendar')}<span>${esc(when(k.meeting.starts_at))}</span>`
+    : k.requested ? `${ic('check')}<span>${t('you_requested')}</span>`
+      : `<span>${esc(eduName(k.edu))}${k.returned ? ` · ${t('returned_short')}` : ''}</span>`;
+  return `<button class="door${k.requested || k.meeting ? ' lit' : ''}" style="--c:${color(k.sphere)};--i:${Math.min(i, 18)}" data-a="open_card" data-id="${k.id}">
+    ${plate ? `<span class="plate"><span class="num">${esc(plate)}</span>${k.interest ? `<span class="want">${ic('users')}${k.interest}</span>` : ''}</span>` : ''}
+    <span class="dicon">${ic(`s-${k.sphere}`)}</span>
     <b class="prof">${esc(prof(k.profession))}</b>
-    <span class="sph">${esc(sphere(k.sphere))}</span>
-    <span class="path">${esc(pathLine(k))}</span>
-    <span class="tags">${tags}</span>
-    <span class="meta">${k.requested ? `✓ ${t('you_requested')}` : k.interest ? esc(t('want_n', { n: k.interest })) : ''}${k.meeting ? ` · 📅 ${esc(when(k.meeting.starts_at))}` : ''}</span>
+    <span class="dmeta">${meta}</span>
+    <i class="knob"></i>
   </button>`;
 }
 
@@ -208,7 +284,7 @@ function passes(k) {
   return true;
 }
 
-async function classMap(code) {
+async function classMap(code, still = false) {
   const mapKey = key(`map:${code || 'city'}`);
   let data;
   let cachedAt = null;
@@ -221,175 +297,234 @@ async function classMap(code) {
   }
   if (data.error) return view(errBox(data.error));
   if (code && !S.demo) store.set('my_code', code.toUpperCase());
-  S.map = { ...data, code };
-  const cards = data.cards.filter(passes);
-  const used = new Set(data.cards.map((k) => k.sphere));
-  const chip = (kind) => `<button class="chip ${S.filter.kind === kind ? 'on' : ''}" data-a="filter" data-kind="${kind}">${t(`filter_${kind}`)}</button>`;
-  view(`
-    <h2>${data.class ? esc(t('class_title', { grade: data.class.grade, letter: data.class.letter })) : t('city_title')}</h2>
-    ${data.class ? `<p class="muted">${esc(schoolName(data.class.school))}</p>` : `<p class="muted">${t('city_hint')}</p>`}
-    ${cachedAt ? `<p class="warn">${esc(t('offline_map', { time: when(new Date(cachedAt).toISOString()) }))}</p>` : ''}
-    <div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
-      <select data-change="sphere_filter"><option value="">${t('all_spheres')}</option>
-        ${L.SPHERES.filter((s) => used.has(s.id)).map((s) => `<option value="${s.id}" ${S.filter.sphere === s.id ? 'selected' : ''}>${esc(name(s))}</option>`).join('')}
-      </select></div>
-    ${data.cards.length ? (cards.length ? `<div class="doors">${cards.map(doorTile).join('')}</div>` : `<p class="muted">${t('no_cards_filter')}</p>`)
-      : `<p class="card muted">${t('no_cards')}</p>`}
-    ${!data.class ? `<a class="btn ghost wide" href="${href('')}">${t('home_code')}</a>` : `<a class="btn ghost wide" href="${href('me')}">${t('my_requests')}</a>`}
-    <div id="sheet"></div>`);
-  S.actions.filter = (el) => { S.filter.kind = el.dataset.kind; classMap(code); };
-  S.actions.sphere_filter = (el) => { S.filter.sphere = el.value; classMap(code); };
-  S.actions.open_card = (el) => openSheet(byId(data.cards, el.dataset.id));
+  S.map = { ...data, code, cachedAt };
+  renderMap(still);
 }
 
+function renderMap(still = false) {
+  const { cards: all, cachedAt } = S.map;
+  const c = S.map.class;
+  const cards = all.filter(passes);
+  const used = new Set(all.map((k) => k.sphere));
+  const mine = all.filter((k) => k.scope === 'class').length;
+  const chip = (kind) => `<button class="chip${S.filter.kind === kind ? ' on' : ''}" data-a="filter" data-kind="${kind}">${t(`filter_${kind}`)}</button>`;
+  const stage = `<section class="stage map"><div class="stage-in">
+    ${c ? `<p class="eyebrow">${esc(schoolName(c.school))}</p><h1>${esc(t('class_title', { grade: c.grade, letter: c.letter }))}</h1>
+      <div class="strip" aria-hidden="true">${strip(mine)}</div><p class="stage-sub">${esc(t('doors_open', { n: mine }))}</p>`
+    : `<p class="eyebrow">${t('city_aktobe')}</p><h1>${t('city_title')}</h1><p class="stage-sub">${t('city_hint')}</p>`}
+  </div></section>`;
+  view(`
+    ${cachedAt ? note('wifioff', t('offline_map', { time: when(new Date(cachedAt).toISOString()) }), 'warn') : ''}
+    <div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
+      <label class="chip sel${S.filter.sphere ? ' on' : ''}">${ic('filter')}<select data-change="sphere_filter" aria-label="${esc(t('all_spheres'))}">
+        <option value="">${t('all_spheres')}</option>
+        ${L.SPHERES.filter((s) => used.has(s.id)).map((s) => `<option value="${s.id}"${S.filter.sphere === s.id ? ' selected' : ''}>${esc(name(s))}</option>`).join('')}
+      </select></label></div>
+    ${all.length ? (cards.length ? `<div class="doors${still ? ' still' : ''}">${cards.map(door).join('')}</div>` : empty('filter', t('no_cards_filter')))
+      : empty('door', t('no_cards'))}
+    ${!c ? `<a class="btn ghost wide" href="${href('')}">${ic('key')}${t('home_code')}</a>` : ''}
+    ${c && !S.demo ? `<a class="fab" href="${href('me')}">${ic('ticket')}${t('my_requests')}</a>` : ''}`, { stage, wide: true });
+  S.actions.filter = (el) => { S.filter.kind = el.dataset.kind; renderMap(true); };
+  S.actions.sphere_filter = (el) => { S.filter.sphere = el.value; renderMap(true); };
+  S.actions.open_card = (el) => openSheet(byId(all, el.dataset.id));
+}
+
+// «Остаться или уехать — в цифрах»: зарплата отрасли и аренда в Актобе, Астане и Алматы
 function numbersBlock(sphereId) {
   const sp = byId(L.SPHERES, sphereId);
   const s = (S.map?.summaries || []).find((x) => x.sphere === sphereId);
-  let html = `<div class="numbers"><h4>${t('numbers_title')}</h4>`;
-  html += s ? `<p>${esc(t('numbers_parents', { n: s.n, median: incomeName(s.median), min: incomeName(s.min), max: incomeName(s.max) }))}</p>`
-    : `<p class="muted">${t('numbers_parents_none')}</p>`;
   const w = WAGES && (sp?.bns ? WAGES.sectors[sp.bns] : WAGES.all);
-  const tg = (v) => `${Math.round(v).toLocaleString('ru-RU')} ₸`;
-  if (w) {
-    html += `<p><b>${esc(t('numbers_wage', { sector: name(w) }))}</b></p><table class="nums">
-      <tr><td>${t('city_aktobe_region')}</td><td>${tg(w.aktobe)}</td></tr>
-      <tr><td>${t('city_astana')}</td><td>${tg(w.astana)}</td></tr>
-      <tr><td>${t('city_almaty')}</td><td>${tg(w.almaty)}</td></tr></table>
-      <p class="src">${esc(t('numbers_src', { src: name(WAGES.src) }))}</p>`;
-  }
-  if (RENT) {
-    html += `<p><b>${t('numbers_rent')}</b></p><table class="nums">
-      <tr><td>${t('city_aktobe')}</td><td>${tg(RENT.aktobe)}</td></tr>
-      <tr><td>${t('city_astana')}</td><td>${tg(RENT.astana)}</td></tr>
-      <tr><td>${t('city_almaty')}</td><td>${tg(RENT.almaty)}</td></tr></table>
-      <p class="src">${esc(t('numbers_src', { src: name(RENT.src) }))}</p>`;
-  }
-  return `${html}</div>`;
+  const bars = (rows) => {
+    const max = Math.max(...rows.map((r) => r[1]));
+    return rows.map(([label, v, home]) => `<div class="brow${home ? ' home' : ''}"><span>${esc(label)}</span><b>${esc(kt(v))}</b>
+      <div class="bar"><i style="width:${((100 * v) / max).toFixed(1)}%"></i></div></div>`).join('');
+  };
+  const srcs = [WAGES && name(WAGES.src), RENT && name(RENT.src)].filter(Boolean).join('; ');
+  return `<section class="numbers">
+    <h3>${ic('chart')}${t('numbers_title')}</h3>
+    ${w ? `<p class="nlabel">${esc(t('numbers_wage', { sector: name(w) }))}</p>
+      ${bars([[t('city_aktobe_region'), w.aktobe, 1], [t('city_astana'), w.astana], [t('city_almaty'), w.almaty]])}` : ''}
+    ${RENT ? `<p class="nlabel">${t('numbers_rent')}</p>
+      ${bars([[t('city_aktobe'), RENT.aktobe, 1], [t('city_astana'), RENT.astana], [t('city_almaty'), RENT.almaty]])}` : ''}
+    ${s ? `<p class="nparents">${ic('users')}<span>${esc(t('numbers_parents', { n: s.n, median: incomeName(s.median), min: incomeName(s.min), max: incomeName(s.max) }))}</span></p>` : ''}
+    ${srcs ? `<p class="src">${esc(t('numbers_src', { src: srcs }))}</p>` : ''}
+  </section>`;
+}
+
+function offerRow(k, o, code) {
+  const act = k.requested
+    ? (k.requested === o ? `<span class="badge b-ok">${ic('check')}${t('requested')}</span>` : '')
+    : code ? `<button class="btn sm gold" data-a="request" data-offer="${o}">${t('want_btn')}</button>` : '';
+  return `<div class="offer${k.requested === o ? ' on' : ''}"><span class="oic">${ic(o)}</span>
+    <span class="otext"><b>${esc(offerName(o))}</b><small>${t(`offer_${o}_meta`)}</small></span>${act}</div>`;
 }
 
 function openSheet(k) {
   const code = S.map.code;
   const inst = k.institution ? byId(L.INSTITUTIONS, k.institution) : null;
-  const steps = [t('path_school')];
-  if (k.edu === 'courses') steps.push(t('path_courses'));
-  if (k.edu === 'college' || k.edu === 'college_university') steps.push(inst && inst.parent === 'college' ? name(inst) : t('path_college'));
-  if (k.edu === 'university' || k.edu === 'college_university') steps.push(inst && inst.parent === 'university' ? name(inst) : t('path_university'));
-  steps.push(`${t('path_work')}: ${name(byId(L.WORK_PLACE, k.work_place))}${k.employer ? ` · ${name(byId(L.EMPLOYER, k.employer))}` : ''}`);
+  const steps = [['school', t('path_school')]];
+  if (k.edu === 'courses') steps.push(['book', t('path_courses')]);
+  if (k.edu === 'college' || k.edu === 'college_university') steps.push(['cap', t('path_college'), inst && inst.parent === 'college' ? name(inst) : '']);
+  if (k.edu === 'university' || k.edu === 'college_university') steps.push(['cap', t('path_university'), inst && inst.parent === 'university' ? name(inst) : '']);
+  steps.push(['work', t('path_work'), [name(byId(L.WORK_PLACE, k.work_place)), k.employer ? name(byId(L.EMPLOYER, k.employer)) : ''].filter(Boolean).join(' · ')]);
   const order = L.OFFERS.map((o) => o.id);
-  const offers = [...k.offers].sort((x, y) => order.indexOf(x) - order.indexOf(y)).map((o) => (k.requested
-    ? `<button class="btn ghost wide" disabled>${k.requested === o ? '✓ ' : ''}${esc(offerName(o))}</button>`
-    : code ? `<button class="btn wide" data-a="request" data-offer="${o}">${esc(t('want', { offer: offerName(o) }))}</button>`
-      : `<button class="btn ghost wide" disabled>${esc(offerName(o))}</button>`)).join('');
-  $('#sheet').innerHTML = `
-    <div class="overlay" data-a="close_sheet"></div>
-    <div class="sheet" role="dialog" aria-modal="true" style="--c:${color(k.sphere)}">
-      <button class="x" data-a="close_sheet" aria-label="${t('close')}">×</button>
-      <span class="num">${k.scope === 'class' ? `${t('card_n', { n: k.number })} · ` : ''}${esc(sphere(k.sphere))}</span>
+  const offers = [...k.offers].sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  const tags = [k.returned ? ['back', t('returned')] : null, k.studied_away ? ['cap', t('studied_away')] : null].filter(Boolean);
+  const renderOffers = () => offers.map((o) => offerRow(k, o, code)).join('');
+  sheet(`
+    <div class="sheet-top">
+      <button class="x" data-a="close_sheet" aria-label="${esc(t('close'))}">${ic('x')}</button>
+      <span class="sheet-door">${ic(`s-${k.sphere}`)}</span>
+      <p class="eyebrow">${k.scope === 'class' ? `${esc(t('card_n', { n: k.number }))} · ` : ''}${esc(sphere(k.sphere))}</p>
       <h2>${esc(prof(k.profession))}</h2>
-      <div class="tags">${k.studied_away ? `<span class="tag">${t('studied_away')}</span>` : ''}${k.returned ? `<span class="tag">${t('returned')}</span>` : ''}</div>
-      <h4>${t('path')}</h4>
-      <ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-      ${k.meeting ? `<p class="ok">📅 ${esc(t('meeting_on', { when: when(k.meeting.starts_at), place: placeName(k.meeting.place) }))}</p>` : ''}
-      <h4>${t('offers_title')}</h4>
-      <div class="stack">${offers}</div>
-      ${!code ? `<p class="muted">${t('request_need_code')}</p>` : ''}
-      ${k.interest ? `<p class="muted">${esc(t('want_n', { n: k.interest }))}</p>` : ''}
+      ${tags.length ? `<div class="tags">${tags.map(([icon, x]) => `<span class="tag">${ic(icon)}${esc(x)}</span>`).join('')}</div>` : ''}
+    </div>
+    <div class="sheet-body">
+      ${k.meeting ? `<div class="when">${ic('calendar')}<div><small>${t('meeting_title')}</small><b>${esc(when(k.meeting.starts_at))}</b><span>${ic('pin')}${esc(placeName(k.meeting.place))}</span></div></div>` : ''}
+      <h3 class="h-sub">${t('path')}</h3>
+      <ol class="path">${steps.map(([icon, title, sub]) => `<li><span class="dot">${ic(icon)}</span><div><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div></li>`).join('')}</ol>
+      <h3 class="h-sub">${t('offers_title')}${k.interest ? `<span class="badge b-gold">${ic('users')}${esc(t('want_n', { n: k.interest }))}</span>` : ''}</h3>
+      <div class="offers">${renderOffers()}</div>
+      ${!code ? note('key', t('request_need_code')) : ''}
       <div id="req-msg"></div>
       ${numbersBlock(k.sphere)}
-      <button class="link" data-a="complain_open">${t('complain')}</button>
-      <div id="complain"></div>
-    </div>`;
-  S.actions.close_sheet = () => { $('#sheet').innerHTML = ''; };
+      <button class="linkbtn" data-a="complain_open">${ic('flag')}${t('complain')}</button>
+      <div id="complain" class="complain"></div>
+    </div>`, color(k.sphere));
+
+  S.actions.close_sheet = () => {
+    closeSheet();
+    if (S.dirty) { S.dirty = false; classMap(code, true).catch(fail); }
+  };
   S.actions.request = async (el) => {
-    el.disabled = true;
-    const args = { p_code: code, p_device: device(), p_card_id: k.id, p_format: el.dataset.offer };
+    const buttons = () => $('#sheet').querySelectorAll('[data-a="request"]');
+    buttons().forEach((b) => { b.disabled = true; });
+    const format = el.dataset.offer;
+    const args = { p_code: code, p_device: device(), p_card_id: k.id, p_format: format };
     let r;
     try { r = await call('request_meeting', args); } catch (e) {
       if (e instanceof OfflineError && !S.demo) {
         const q = store.get(QUEUE, []); q.push(args); store.set(QUEUE, q);
-        $('#req-msg').innerHTML = `<p class="warn">${t('request_queued')}</p>`;
+        $('#req-msg').innerHTML = note('wifioff', t('request_queued'), 'warn');
         return;
       }
       throw e;
     }
-    if (r.error) { toast(terr(r.error)); el.disabled = false; return; }
-    let msg = `<p class="ok">${esc(t('request_sent', { offer: offerName(el.dataset.offer) }))}</p>`;
-    if (r.meeting_id) msg += `<p>${t('request_joined')}</p>`;
-    else {
-      let pending = r.pending ?? 1;
-      if (S.demo && pending < 3) {
-        const { classmatesJoin } = await import('./demo.js');
-        await classmatesJoin(S.demoApi, k.id, el.dataset.offer);
-        pending = 3;
-        toast(t('demo_classmates'), 6000);
-      }
-      msg += `<p>${esc(t('request_wait', { n: Math.min(pending, 3) }))}</p>${pending < 3 ? `<p class="muted">${t('request_alone')}</p>` : ''}`;
+    if (r.error) { toast(terr(r.error)); buttons().forEach((b) => { b.disabled = false; }); return; }
+    let pending = r.pending ?? 1;
+    if (!r.meeting_id && S.demo && pending < 3) {
+      const { classmatesJoin } = await import('./demo.js');
+      await classmatesJoin(S.demoApi, k.id, format);
+      pending = 3;
+      toast(t('demo_classmates'), 6500);
     }
     if (S.demo) S.demoApi.meta.lastCard = k.id;
-    k.requested = el.dataset.offer;
-    $('#req-msg').innerHTML = msg;
-    $('#sheet').querySelectorAll('[data-a="request"]').forEach((b) => { b.disabled = true; });
+    k.requested = format;
+    S.dirty = true;
+    $('#sheet .offers').innerHTML = renderOffers();
+    $('#req-msg').innerHTML = `<div class="sent">${mi('check', 'ok')}<b>${t('request_sent')}</b>
+      ${r.meeting_id ? `<p>${t('request_joined')}</p>` : `${seats(pending)}<p>${pending >= 3 ? t('request_group') : t('request_wait')}</p>
+        ${pending < 3 ? `<p class="hint">${t('request_alone')}</p>` : ''}`}
+      <a class="btn wide" href="${href('me')}">${ic('ticket')}${t('my_requests')}</a></div>`;
+    $('#req-msg').scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
   S.actions.complain_open = () => {
     $('#complain').innerHTML = `<form class="card" data-a="complain_send">
-      <h4>${t('complain_title')}</h4><p class="muted">${t('complain_hint')}</p>
-      ${['behavior', 'wrong_info', 'contacts', 'other'].map((r, i) => `<label class="radio"><input type="radio" name="reason" value="${r}" ${i === 0 ? 'checked' : ''}> ${t(`reason_${r}`)}</label>`).join('')}
-      <label>${t('complain_body')}<textarea name="body" maxlength="300" rows="3"></textarea></label>
-      <button class="btn">${t('send')}</button></form>`;
+      <h3 class="card-h">${ic('flag')}${t('complain_title')}</h3>
+      <div class="pills">${['behavior', 'wrong_info', 'contacts', 'other'].map((x, i) => `<label><input type="radio" name="reason" value="${x}"${i === 0 ? ' checked' : ''}><span>${t(`reason_${x}`)}</span></label>`).join('')}</div>
+      <label class="field"><span>${t('complain_body')}</span><textarea name="body" maxlength="300" rows="3"></textarea></label>
+      ${note('lock', t('complain_hint'))}
+      <button class="btn wide">${ic('send')}${t('send')}</button></form>`;
+    $('#complain').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   S.actions.complain_send = async (f) => {
     const r = await call('complain', { p_card_id: k.id, p_reason: f.reason.value, p_body: f.body.value });
     if (r.error) return toast(terr(r.error));
-    $('#complain').innerHTML = `<p class="ok">${t('complain_sent')}</p>`;
+    $('#complain').innerHTML = note('checkc', t('complain_sent'), 'ok');
   };
 }
 
-// ───────── мои запросы ─────────
+// ───────── мои встречи ─────────
+
+function ticket(q) {
+  const m = q.meeting;
+  const live = !!m && ['confirmed', 'done'].includes(m.status);
+  const done = 1 + (m || q.pending >= 3 ? 1 : 0) + (live ? 1 : 0) + (q.confirmed ? 1 : 0);
+  const stepper = `<ol class="stepper">${['step_req', 'step_group', 'step_time', 'step_code'].map((s, i) => `<li class="${i < done ? 'done' : i === done ? 'now' : ''}"><i>${i < done ? ic('check') : ''}</i><span>${t(s)}</span></li>`).join('')}</ol>`;
+  const whenBox = (x) => `<div class="when">${ic('calendar')}<div><b>${esc(when(x.starts_at))}</b><span>${ic('pin')}${esc(placeName(x.place))}</span></div></div>`;
+  let body;
+  if (!m) {
+    body = q.pending < 3
+      ? `<div class="wait">${seats(q.pending)}<p>${t('request_wait')}</p></div><p class="hint">${t('request_alone')}</p>`
+      : `<p class="status">${ic('clock')}<span>${t('me_waiting_parent')}</span></p>`;
+  } else if (m.status === 'proposed') {
+    body = `${whenBox(m)}<p class="status">${ic('clock')}<span>${t('me_proposed')}</span></p>`;
+  } else {
+    body = whenBox(m);
+    if (!q.confirmed) {
+      body += q.attempts_left <= 0 ? note('lock', t('me_locked'), 'err') : `
+        <form class="codeform" data-a="code" data-m="${m.id}" novalidate>
+          <label class="lbl" for="otp-${m.id}">${t('me_code')}</label>
+          ${otp('code', 4, `otp-${m.id}`, true)}
+          <label class="check"><input type="checkbox" name="own"><span>${t('me_own_parent')}</span></label>
+          <button class="btn gold wide">${ic('check')}${t('me_confirm')}</button>
+          ${q.attempts_left < 5 ? `<small class="muted">${esc(t('me_attempts_left', { n: q.attempts_left }))}</small>` : ''}
+        </form>`;
+    } else {
+      body += `<div class="success${S.justConfirmed === m.id ? ' burst' : ''}">${mi('check', 'xl')}<b>${t('me_confirmed_ok')}</b>${q.own_parent ? `<small>${t('me_own_parent_note')}</small>` : ''}</div>`;
+      if (!q.reflected) body += reflectionForm(m.id);
+    }
+  }
+  return `<article class="ticket" style="--c:${color(q.sphere)}">
+    <header class="ticket-h"><span class="tic">${ic(`s-${q.sphere}`)}</span>
+      <div><small>${esc(t('card_n', { n: q.card_number }))} · ${esc(offerName(q.format))}</small><h3>${esc(prof(q.profession))}</h3></div></header>
+    ${stepper}
+    <div class="ticket-b">${body}</div>
+  </article>`;
+}
+
+function reflectionForm(meetingId) {
+  const pills = (nm, opts, pre) => `<div class="pills">${opts.map((o, i) => `<label><input type="radio" name="${nm}" value="${o}"${i === 0 ? ' required' : ''}><span>${esc(t(`${pre}_${o}`))}</span></label>`).join('')}</div>`;
+  return `<form class="refl" data-a="refl" data-m="${meetingId}">
+    <h4>${ic('spark')}${t('refl_title')}</h4>
+    <p class="q">${t('refl_surprise')}</p>${pills('surprise', ['salary', 'path', 'work', 'in_aktobe', 'nothing'], 's')}
+    <p class="q">${t('refl_next')}</p>${pills('next', ['task', 'visit', 'other_prof', 'nothing'], 'n')}
+    <p class="q">${t('refl_interest')}</p>
+    <div class="stars">${[5, 4, 3, 2, 1].map((v) => `<input type="radio" id="st-${meetingId}-${v}" name="interest" value="${v}"${v === 1 ? ' required' : ''}><label for="st-${meetingId}-${v}" aria-label="${v}">${ic('star')}</label>`).join('')}</div>
+    <button class="btn wide">${t('refl_send')}</button></form>`;
+}
 
 async function me() {
   const r = await call('my_status', { p_device: device() });
   if (r.error) return view(errBox(r.error));
   const path = store.get(key('path'), []);
   const queued = S.demo ? 0 : store.get(QUEUE, []).length;
-  const item = (q) => {
-    const m = q.meeting;
-    let body = '';
-    if (!m) body = `<p class="muted">${q.pending < 3 ? esc(t('me_waiting', { n: q.pending })) : t('me_waiting_parent')}</p>`;
-    else if (m.status === 'proposed') body = `<p>${esc(t('me_proposed', { when: when(m.starts_at), place: placeName(m.place) }))}</p>`;
-    else {
-      body = `<p class="ok">📅 ${esc(t('me_confirmed', { when: when(m.starts_at), place: placeName(m.place) }))}</p>`;
-      if (!q.confirmed) {
-        body += q.attempts_left <= 0 ? `<p class="err">${t('me_locked')}</p>` : `
-          <form class="codeform" data-a="code" data-m="${m.id}">
-            <label>${t('me_code')}<input name="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required class="code-input" autocomplete="one-time-code"></label>
-            <label class="check"><input type="checkbox" name="own"> ${t('me_own_parent')}</label>
-            <button class="btn">${t('me_confirm')}</button>
-            ${q.attempts_left < 5 ? `<small class="muted">${esc(t('me_attempts_left', { n: q.attempts_left }))}</small>` : ''}
-          </form>`;
-      } else {
-        body += `<p class="ok big">${t('me_confirmed_ok')}</p>${q.own_parent ? `<p class="muted">${t('me_own_parent_note')}</p>` : ''}`;
-        if (!q.reflected) body += reflectionForm(m.id, q);
-      }
-    }
-    return `<div class="card" style="--c:${color(q.sphere)}"><span class="num">${t('card_n', { n: q.card_number })} · ${esc(offerName(q.format))}</span>
-      <h3>${esc(prof(q.profession))}</h3>${body}</div>`;
-  };
+  const myCode = store.get('my_code');
+  const mapLink = S.demo ? '#/demo/student' : myCode ? href(`c/${myCode}`) : href('');
   view(`
-    <h2>${t('me_title')}</h2>
-    ${queued ? `<p class="warn">${esc(t('queue_n', { n: queued }))}</p>` : ''}
-    ${r.requests.length ? r.requests.map(item).join('') : `<p class="card muted">${t('me_empty')}</p>`}
-    <h2>${t('my_path')}</h2><p class="muted">${t('my_path_hint')}</p>
-    ${path.length ? `<ul class="path-list">${path.map((p) => `<li><b>${esc(prof(p.profession))}</b> — ${esc(t(`s_${p.surprise}`))}; ${esc(t(`n_${p.next}`))}; ${'★'.repeat(p.interest)}${'☆'.repeat(5 - p.interest)}</li>`).join('')}</ul>` : ''}
-  `);
+    <header class="page-h"><h1>${t('me_title')}</h1></header>
+    ${queued ? note('wifioff', t('queue_n', { n: queued }), 'warn') : ''}
+    ${r.requests.length ? r.requests.map(ticket).join('')
+      : empty('ticket', t('me_empty_title'), t('me_empty'), `<a class="btn gold" href="${mapLink}">${ic('door')}${t('me_open_map')}</a>`)}
+    ${path.length ? `<h2 class="h-sec">${ic('spark')}${t('my_path')}</h2>
+      <div class="mypath">${path.map((p) => `<div class="pathcard"><b>${esc(prof(p.profession))}</b>
+        <span class="stars-ro" role="img" aria-label="${p.interest}/5">${[1, 2, 3, 4, 5].map((v) => ic('star', v <= p.interest ? 'on' : '')).join('')}</span>
+        <div class="tags">${p.surprise !== 'nothing' ? `<span class="tag">${esc(t(`s_${p.surprise}`))}</span>` : ''}<span class="tag">${esc(t(`n_${p.next}`))}</span></div></div>`).join('')}</div>
+      <p class="privacy">${ic('lock')}${t('my_path_hint')}</p>` : ''}`);
+  S.justConfirmed = null;
   S.actions.code = async (f) => {
-    const res = await call('confirm_code', { p_device: device(), p_meeting_id: f.dataset.m, p_code: f.code.value.trim(), p_own_parent: f.own.checked });
+    const c = f.code.value.trim();
+    if (!/^\d{4}$/.test(c)) { toast(t('me_code_short')); f.code.focus(); return; }
+    const res = await call('confirm_code', { p_device: device(), p_meeting_id: f.dataset.m, p_code: c, p_own_parent: f.own.checked });
     if (res.error) {
       const msg = res.error === 'wrong_code' ? t('me_attempts_left', { n: res.left }) : res.error === 'locked' ? t('me_locked')
         : res.error === 'expired' ? t('me_expired') : res.error === 'not_started' ? t('me_not_started') : terr(res.error);
       toast(msg);
       if (res.error !== 'not_started') me();
+      else { f.code.value = ''; paintOtp(f.code); }
       return;
     }
+    S.justConfirmed = f.dataset.m;
     me();
   };
   S.actions.refl = async (f) => {
@@ -405,29 +540,21 @@ async function me() {
   };
 }
 
-function reflectionForm(meetingId) {
-  const radios = (nm, opts) => opts.map((o, i) => `<label class="pill"><input type="radio" name="${nm}" value="${o}" ${i === 0 ? 'required' : ''}><span>${esc(t(`${nm === 'surprise' ? 's' : 'n'}_${o}`))}</span></label>`).join('');
-  return `<form class="card refl" data-a="refl" data-m="${meetingId}">
-    <h4>${t('refl_title')}</h4>
-    <p>${t('refl_surprise')}</p><div class="pills">${radios('surprise', ['salary', 'path', 'work', 'in_aktobe', 'nothing'])}</div>
-    <p>${t('refl_next')}</p><div class="pills">${radios('next', ['task', 'visit', 'other_prof', 'nothing'])}</div>
-    <p>${t('refl_interest')}</p><div class="pills">${[1, 2, 3, 4, 5].map((v) => `<label class="pill"><input type="radio" name="interest" value="${v}" ${v === 1 ? 'required' : ''}><span>${v}</span></label>`).join('')}</div>
-    <button class="btn">${t('refl_send')}</button></form>`;
-}
-
 // ───────── учитель: создать класс ─────────
 
 async function newClass() {
-  view(`<h2>${t('new_title')}</h2>
+  view(`<header class="page-h"><p class="eyebrow">${t('teacher_new_sub')}</p><h1>${t('new_title')}</h1></header>
     <form class="card" data-a="create_class">
-      <label>${t('new_school')}<input name="school" required minlength="2" maxlength="80" placeholder="${esc(t('new_school_ph'))}"></label>
-      <div class="row">
-        <label>${t('new_grade')}<select name="grade">${[5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option ${g === 9 ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
-        <label>${t('new_letter')}<input name="letter" maxlength="3" placeholder="А"></label>
-        <label>${t('new_students')}<input name="students" type="number" min="0" max="60" value="25"></label>
+      <label class="field"><span>${t('new_school')}</span><input name="school" required minlength="2" maxlength="80" placeholder="${esc(t('new_school_ph'))}"></label>
+      <div class="row" style="align-items:start">
+        <label class="field" style="flex:1"><span>${t('new_grade')}</span><select name="grade">${[5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option${g === 9 ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
+        <label class="field" style="flex:1"><span>${t('new_letter')}</span><input name="letter" maxlength="3" placeholder="А"></label>
+        <label class="field" style="flex:1.2"><span>${t('new_students')}</span><input name="students" type="number" min="0" max="60" value="25" inputmode="numeric"></label>
       </div>
-      <label>${t('new_lang')}<select name="lang"><option value="kz" ${lang() === 'kz' ? 'selected' : ''}>Қазақша</option><option value="ru" ${lang() === 'ru' ? 'selected' : ''}>Русский</option></select></label>
-      <button class="btn wide">${t('new_create')}</button>
+      <div class="field"><span>${t('new_lang')}</span><div class="seg">
+        <label><input type="radio" name="lang" value="kz"${lang() === 'kz' ? ' checked' : ''}><span>Қазақша</span></label>
+        <label><input type="radio" name="lang" value="ru"${lang() === 'ru' ? ' checked' : ''}><span>Русский</span></label></div></div>
+      <button class="btn gold wide">${t('new_create')}${ic('arrow')}</button>
     </form>`);
   S.actions.create_class = async (f) => {
     const r = await call('create_class', { p_school: f.school.value, p_grade: Number(f.grade.value), p_letter: f.letter.value, p_lang: f.lang.value, p_students: Number(f.students.value || 0) });
@@ -435,20 +562,20 @@ async function newClass() {
     const cls = clsName({ grade: Number(f.grade.value), letter: f.letter.value.toUpperCase(), school: f.school.value.trim() });
     store.set(key(`tlinks:${r.teacher_token}`), { parent: r.parent_token, psych: r.psych_token });
     if (!S.demo) remember({ kind: 'teacher', token: r.teacher_token, cls });
-    const parentLink = absLink(`p/${r.parent_token}`);
-    view(`<h2>${t('created_title')}</h2>
-      <div class="card center"><small>${t('created_code')}</small><div class="bigcode">${esc(r.code)}</div></div>
-      ${shareBox(t('link_parents'), t('parents_text', { cls, link: parentLink }))}
-      ${shareBox(t('link_students'), t('students_text', { code: r.code, link: absLink(`c/${r.code}`) }))}
-      ${shareBox(t('link_psych'), absLink(`s/${r.psych_token}`))}
-      ${shareBox(t('link_teacher'), absLink(`t/${r.teacher_token}`), { warn: t('link_teacher_warn') })}
-      <a class="btn wide" href="${href(`t/${r.teacher_token}`)}">${t('open_dashboard')}</a>`);
+    view(`<div class="done-h">${mi('checkc', 'xl ok')}<h1>${t('created_title')}</h1><p class="sub">${esc(cls)}</p></div>
+      <div class="pass"><small>${t('created_code')}</small><div class="bigcode">${esc(r.code)}</div></div>
+      ${shareBox(t('link_parents'), t('parents_text', { cls, link: absLink(`p/${r.parent_token}`) }), { icon: 'home' })}
+      ${shareBox(t('link_students'), t('students_text', { code: r.code, link: absLink(`c/${r.code}`) }), { icon: 'users' })}
+      ${shareBox(t('link_psych'), absLink(`s/${r.psych_token}`), { icon: 'shield' })}
+      ${shareBox(t('link_teacher'), absLink(`t/${r.teacher_token}`), { warn: t('link_teacher_warn'), icon: 'key' })}
+      <a class="btn gold wide" href="${href(`t/${r.teacher_token}`)}">${t('open_dashboard')}${ic('arrow')}</a>`);
   };
 }
 
 // ───────── учитель: панель класса ─────────
 
-const stName = (s) => t(`st_${s}`);
+const item = (icon, title, sub, actions, kicker = '', c = '') => `<div class="item"${c ? ` style="--c:${c}"` : ''}>
+  ${mi(icon, c ? 'tint' : 'gold')}<div class="item-b">${kicker ? `<small class="kicker">${esc(kicker)}</small>` : ''}<b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}<div class="row wrap">${actions}</div></div></div>`;
 
 async function teacher(token) {
   const d = await call('teacher_dashboard', { p_token: token });
@@ -456,64 +583,93 @@ async function teacher(token) {
   const c = d.class;
   const m = d.metric;
   const pct = m.students ? Math.round((100 * m.confirmed) / m.students) : 0;
+  const goal = Math.ceil(n(m.students) * 0.6);
   const links = store.get(key(`tlinks:${token}`), {});
   const newCards = d.cards.filter((k) => !k.approved && !k.hidden);
   const withReq = d.cards.filter((k) => k.pending > 0);
-  const cardLine = (k) => `<b>${t('card_n', { n: k.number })}</b> ${esc(prof(k.profession))} <span class="muted">· ${esc(sphere(k.sphere))} · ${esc(name(byId(L.EDU, k.edu)))}${k.institution ? ` · ${esc(name(byId(L.INSTITUTIONS, k.institution)))}` : ''} · ${esc(t(`v_${k.visibility}`))}</span>`;
+  const proposed = d.meetings.filter((x) => x.host && x.status === 'proposed');
+  const others = d.meetings.filter((x) => !(x.host && x.status === 'proposed'));
+  const openC = d.complaints.filter((x) => !x.resolved).length;
+  const todo = newCards.length + proposed.length + withReq.length + (openC ? 1 : 0);
+  const cardTitle = (k) => `${t('card_n', { n: k.number })} ${prof(k.profession)}`;
+  const cardSub = (k) => [sphere(k.sphere), eduName(k.edu), k.institution ? name(byId(L.INSTITUTIONS, k.institution)) : '', t(`v_${k.visibility}`)].filter(Boolean).join(' · ');
   const fwd = (k) => t('t_forward_text', { n: k.number, prof: prof(k.profession), k: k.pending });
+  const meetTitle = (x) => `${t('card_n', { n: x.card_number })} ${prof(x.profession)}`;
+  const meetSub = (x) => `${when(x.starts_at)} · ${placeName(x.place)} · ${offerName(x.format)}`;
+  const R = 52;
+  const C = 2 * Math.PI * R;
+  const ring = `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="trk" cx="60" cy="60" r="${R}"/>
+      ${pct ? `<circle class="val" cx="60" cy="60" r="${R}" stroke-dasharray="${((C * Math.min(100, pct)) / 100).toFixed(1)} ${C.toFixed(1)}"/>` : ''}
+      <circle class="goal" cx="${(60 + R * Math.cos(2 * Math.PI * 0.6)).toFixed(1)}" cy="${(60 + R * Math.sin(2 * Math.PI * 0.6)).toFixed(1)}" r="5"/></svg>
+    <div class="ring-c"><b>${pct}%</b><small>${esc(t('t_metric_main', { x: m.confirmed, n: m.students }))}</small></div></div>`;
   const meetingRow = (x) => {
-    const line = esc(t('t_meeting_line', { n: x.card_number, prof: prof(x.profession), when: when(x.starts_at), place: placeName(x.place), format: offerName(x.format) }));
     let act = '';
-    if (!x.host) act = `<p class="muted">${esc(t('t_guest', { k: x.my_students }))}</p>`;
-    else if (x.status === 'proposed') act = `<div class="row"><button class="btn small" data-a="m_confirm" data-id="${x.id}">${t('t_confirm')}</button><button class="btn small ghost" data-a="m_cancel" data-id="${x.id}">${t('t_cancel')}</button></div>`;
+    if (!x.host) act = `<p class="muted sm">${esc(t('t_guest', { k: x.my_students }))}</p>`;
     else if (x.status === 'confirmed' || x.status === 'done') {
-      act = `<form class="row" data-a="m_attended" data-id="${x.id}"><label>${t('t_attended_q')}<input name="n" type="number" min="0" max="60" value="${x.attended ?? x.requests}" required></label><button class="btn small">${t('t_attended_set')}</button></form>`;
-      if (x.status === 'confirmed') act += `<button class="btn small ghost" data-a="m_cancel" data-id="${x.id}">${t('t_cancel')}</button>`;
-      if (x.attended !== null) act += `<p class="ok">${esc(t('t_attended', { a: x.attended, c: x.confirmations }))}</p>`;
+      act = `<form class="att" data-a="m_attended" data-id="${x.id}"><label>${t('t_attended_q')}<input name="n" type="number" min="0" max="60" value="${x.attended ?? x.requests}" required inputmode="numeric"></label><button class="btn sm">${t('t_attended_set')}</button></form>`;
+      if (x.attended !== null) act += `<p class="okline">${ic('check')}${esc(t('t_attended', { a: x.attended, c: x.confirmations }))}</p>`;
+      if (x.status === 'confirmed') act += `<button class="linkbtn danger" data-a="m_cancel" data-id="${x.id}">${ic('x')}${t('t_cancel')}</button>`;
     }
-    return `<div class="card"><p>${line} <span class="badge">${esc(stName(x.status))}</span></p>
-      ${x.complaints_open ? `<p class="err">${esc(t('t_complaints_open', { k: x.complaints_open }))}</p>` : ''}${act}</div>`;
+    return `<article class="card meet"><div class="mhead">${mi('calendar', 'gold')}<div><b>${esc(meetTitle(x))}</b><small>${esc(meetSub(x))}</small></div>${stBadge(x.status)}</div>
+      ${x.complaints_open ? note('flag', t('t_complaints_open', { k: x.complaints_open }), 'err') : ''}${act}</article>`;
   };
   view(`
-    <h2>${t('t_title')}: ${esc(clsName(c))}</h2>
-    <div class="row wrap"><span class="badge big">${esc(t('t_code', { code: c.code }))}</span>
-      <form class="row" data-a="students"><label>${esc(t('t_students', { n: '' }))}<input name="n" type="number" min="0" max="60" value="${c.students}"></label><button class="btn small ghost">${t('t_edit_students')}</button></form></div>
+    <header class="page-h">
+      <p class="eyebrow">${t('t_title')}</p>
+      <h1>${esc(clsName(c))}</h1>
+      <div class="row wrap hrow">
+        <button class="codepill" data-a="copy" data-text="${esc(c.code)}" title="${esc(t('copy'))}">${ic('key')}<b>${esc(c.code)}</b>${ic('copy')}</button>
+        <form class="inline" data-a="students"><label>${ic('users')}<span>${t('t_students')}</span><input name="n" type="number" min="0" max="60" value="${c.students}" inputmode="numeric"></label><button class="btn sm ghost">${t('save')}</button></form>
+      </div>
+    </header>
+    <section class="card metric">${ring}
+      <div class="mstats">
+        <p class="eyebrow">${m.final ? t('t_metric_final') : esc(t('t_metric_day', { d: Math.min(14, n(m.day) + 1) }))}</p>
+        <h3>${t('t_metric')}</h3>
+        <p class="goalline">${esc(t('t_goal', { g: goal }))}</p>
+        <ul>
+          <li><b>${m.requesters}</b>${t('t_m_req')}</li>
+          <li><b>${m.provisional}</b>${t('t_m_code')}</li>
+          <li><b>${m.approved}/${m.cards}</b>${t('t_m_cards')}</li>
+          <li><b>${m.reflections}${m.interest_avg ? ` · ★${m.interest_avg}` : ''}</b>${t('t_m_refl')}</li>
+        </ul>
+      </div>
+      <details class="mhelp"><summary>${ic('help')}${t('t_metric_how')}</summary><p>${t('t_metric_help')}</p></details>
+    </section>
 
-    <div class="card metric">
-      <h3>${t('t_metric')}</h3>
-      ${m.final ? `<p class="muted">${t('t_metric_final')}</p>` : `<p class="muted">${esc(t('t_metric_day', { d: Math.min(14, n(m.day) + 1) }))}</p>`}
-      <div class="bar"><i style="width:${Math.min(100, pct)}%"></i><b style="left:60%"></b></div>
-      <p><b>${esc(t('t_metric_main', { x: m.confirmed, n: m.students, p: pct }))}</b></p>
-      <p class="muted">${esc(t('t_metric_sub', { prov: m.provisional, req: m.requesters, appr: m.approved, cards: m.cards, refl: m.reflections, avg: m.interest_avg ?? '—' }))}</p>
-    </div>
+    <h2 class="h-sec">${t('t_todo')}${todo ? `<span class="count">${todo}</span>` : ''}</h2>
+    ${todo ? '' : `<div class="allgood">${ic('checkc')}<span>${t('t_todo_none')}</span></div>`}
+    ${newCards.map((k) => item(`s-${k.sphere}`, cardTitle(k), cardSub(k), `<button class="btn sm gold" data-a="approve" data-id="${k.id}">${ic('check')}${t('approve')}</button>
+      <button class="btn sm ghost" data-a="hide" data-id="${k.id}">${ic('eyeoff')}${t('hide')}</button>`, t('t_new_card'), color(k.sphere))).join('')}
+    ${proposed.map((x) => item('calendar', meetTitle(x), meetSub(x), `<button class="btn sm gold" data-a="m_confirm" data-id="${x.id}">${ic('check')}${t('t_confirm')}</button>
+      <button class="btn sm ghost" data-a="m_cancel" data-id="${x.id}">${t('t_cancel')}</button>`, t('t_proposed'))).join('')}
+    ${withReq.map((k) => item('send', t('t_req_line', { n: k.number, prof: prof(k.profession), k: k.pending }),
+      `${k.pending < 3 ? t('t_req_small') : t('t_forward_hint')}${k.pending_other ? ` ${t('t_req_other', { k: k.pending_other })}` : ''}`,
+      `<button class="btn sm" data-a="copy" data-text="${esc(fwd(k))}">${ic('copy')}${t('copy_text')}</button>
+      <button class="btn sm ghost" data-a="share" data-text="${esc(fwd(k))}">${ic('share')}${t('share')}</button>`, t('t_requests'))).join('')}
+    ${openC ? item('flag', t('t_complaints_open', { k: openC }), '', `<button class="btn sm" data-a="goto" data-to="complaints">${t('t_open')}${ic('arrow')}</button>`, t('t_complaints_title')) : ''}
 
-    ${newCards.length ? `<h3>${t('t_approve_title')}</h3><p class="muted">${t('t_approve_hint')}</p>
-      ${newCards.map((k) => `<div class="card">${cardLine(k)}<div class="row"><button class="btn small" data-a="approve" data-id="${k.id}">${t('approve')}</button><button class="btn small ghost" data-a="hide" data-id="${k.id}">${t('hide')}</button></div></div>`).join('')}` : ''}
+    <h2 class="h-sec">${t('t_meetings_title')}</h2>
+    ${others.length ? others.map(meetingRow).join('') : `<p class="muted">${t('t_no_meetings')}</p>`}
 
-    <h3>${t('t_requests_title')}</h3>
-    ${withReq.length ? withReq.map((k) => `<div class="card"><p><b>${esc(t('t_req_line', { n: k.number, prof: prof(k.profession), k: k.pending }))}</b>
-        ${k.pending_other ? `<span class="muted">${esc(t('t_req_other', { k: k.pending_other }))}</span>` : ''}</p>
-        ${k.pending < 3 ? `<p class="muted">${t('t_req_small')}</p>` : ''}
-        <div class="row"><button class="btn small" data-a="copy" data-text="${esc(fwd(k))}">${t('copy_text')}</button><button class="btn small ghost" data-a="share" data-text="${esc(fwd(k))}">${t('share')}</button></div></div>`).join('')
-      : `<p class="muted">—</p>`}
+    ${d.complaints.length ? `<h2 class="h-sec" id="complaints">${t('t_complaints_title')}</h2>${complaintsList(d.complaints)}` : ''}
 
-    <h3>${t('t_meetings_title')}</h3>
-    ${d.meetings.length ? d.meetings.map(meetingRow).join('') : `<p class="muted">${t('t_no_meetings')}</p>`}
-
-    <h3>${t('t_complaints_title')}</h3>
-    ${complaintsList(d.complaints)}
-
-    <h3>${t('t_cards_title')} (${d.cards.length})</h3>
-    ${d.cards.map((k) => `<div class="card compact">${cardLine(k)} <span class="badge">${esc(k.hidden ? t('status_hidden') : k.approved ? t('status_visible') : t('status_pending'))}</span>
-      ${k.approved ? `<button class="btn small ghost" data-a="${k.hidden ? 'unhide' : 'hide'}" data-id="${k.id}">${k.hidden ? t('unhide') : t('hide')}</button>` : ''}</div>`).join('')}
-
-    <h3>${t('t_links_title')}</h3>
-    ${links.parent ? shareBox(t('link_parents'), t('parents_text', { cls: clsName(c), link: absLink(`p/${links.parent}`) })) : ''}
-    ${shareBox(t('link_students'), t('students_text', { code: c.code, link: absLink(`c/${c.code}`) }))}
-    ${links.psych ? shareBox(t('link_psych'), absLink(`s/${links.psych}`)) : ''}
-    <div class="row wrap"><button class="btn small ghost" data-a="new_link" data-kind="parent">${t('t_new_parent_link')}</button>
-      <button class="btn small ghost" data-a="new_link" data-kind="psych">${t('t_new_psych_link')}</button>
-      <a class="btn small ghost" href="${href(`hall/${c.code}`)}">${t('t_hall')}</a></div>`);
+    <h2 class="h-sec">${t('t_more')}</h2>
+    <details class="fold"><summary>${t('t_cards_title')}<span class="count soft">${d.cards.length}</span>${ic('chevd', 'chev')}</summary><div class="fold-b">
+      ${d.cards.map((k) => `<div class="crow" style="--c:${color(k.sphere)}"><span class="cdot">${ic(`s-${k.sphere}`)}</span>
+        <div><b>${esc(cardTitle(k))}</b><small>${esc(cardSub(k))}</small></div>
+        ${k.hidden ? `<span class="badge">${t('status_hidden')}</span>` : k.approved ? '' : `<span class="badge b-warn">${t('status_pending')}</span>`}
+        ${k.approved ? `<button class="iconbtn line" data-a="${k.hidden ? 'unhide' : 'hide'}" data-id="${k.id}" aria-label="${esc(k.hidden ? t('unhide') : t('hide'))}" title="${esc(k.hidden ? t('unhide') : t('hide'))}">${ic(k.hidden ? 'eye' : 'eyeoff')}</button>` : ''}</div>`).join('')}
+    </div></details>
+    <details class="fold"><summary>${t('t_links_title')}${ic('chevd', 'chev')}</summary><div class="fold-b">
+      ${links.parent ? shareBox(t('link_parents'), t('parents_text', { cls: clsName(c), link: absLink(`p/${links.parent}`) }), { icon: 'home' }) : ''}
+      ${shareBox(t('link_students'), t('students_text', { code: c.code, link: absLink(`c/${c.code}`) }), { icon: 'users' })}
+      ${links.psych ? shareBox(t('link_psych'), absLink(`s/${links.psych}`), { icon: 'shield' }) : ''}
+      <div class="row wrap"><button class="btn sm ghost" data-a="new_link" data-kind="parent">${ic('reset')}${t('t_new_parent_link')}</button>
+        <button class="btn sm ghost" data-a="new_link" data-kind="psych">${ic('reset')}${t('t_new_psych_link')}</button></div>
+    </div></details>
+    <a class="btn ghost wide" href="${href(`hall/${c.code}`)}">${ic('tv')}${t('t_hall')}</a>`);
 
   const again = () => teacher(token);
   const run = async (fn, args) => { const r = await call(fn, args); if (r.error) toast(terr(r.error)); again(); };
@@ -526,6 +682,7 @@ async function teacher(token) {
   S.actions.students = (f) => run('teacher_update', { p_token: token, p_students: Number(f.n.value) });
   S.actions.resolve = (el) => run('resolve_complaint', { p_token: token, p_complaint_id: el.dataset.id });
   S.actions.c_hide = (el) => run('psych_card', { p_token: token, p_card_id: el.dataset.id, p_action: el.dataset.hidden === '1' ? 'unhide' : 'hide' });
+  S.actions.goto = (el) => document.getElementById(el.dataset.to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   S.actions.new_link = async (el) => {
     if (!confirm(t('t_new_link_warn'))) return;
     const r = await call('teacher_new_link', { p_token: token, p_kind: el.dataset.kind });
@@ -536,12 +693,13 @@ async function teacher(token) {
 }
 
 function complaintsList(list) {
-  if (!list.length) return `<p class="muted">${t('t_no_complaints')}</p>`;
-  return list.map((x) => `<div class="card ${x.resolved ? 'compact muted' : ''}">
-    <p><b>${t('card_n', { n: x.card_number })} ${esc(prof(x.profession))}</b> · ${esc(t(`reason_${x.reason}`))} · ${esc(when(x.created_at))}</p>
+  return list.map((x) => `<article class="card complaint${x.resolved ? ' done' : ''}">
+    <div class="mhead">${mi('flag', x.resolved ? '' : 'err')}<div><b>${esc(t('card_n', { n: x.card_number }))} ${esc(prof(x.profession))}</b>
+      <small>${esc(t(`reason_${x.reason}`))} · ${esc(when(x.created_at))}</small></div>${x.resolved ? `<span class="badge b-ok">${ic('check')}${t('resolve')}</span>` : ''}</div>
     ${x.body ? `<blockquote>${esc(x.body)}</blockquote>` : ''}
-    ${x.resolved ? `<span class="badge">${t('resolve')}</span>` : `<div class="row"><button class="btn small" data-a="c_hide" data-id="${x.card_id}" data-hidden="${x.card_hidden ? 1 : 0}">${x.card_hidden ? t('unhide') : t('hide')}</button>
-      <button class="btn small ghost" data-a="resolve" data-id="${x.id}">${t('resolve')}</button></div>`}</div>`).join('');
+    ${x.resolved ? '' : `<div class="row wrap"><button class="btn sm" data-a="c_hide" data-id="${x.card_id}" data-hidden="${x.card_hidden ? 1 : 0}">${ic(x.card_hidden ? 'eye' : 'eyeoff')}${x.card_hidden ? t('unhide') : t('hide')}</button>
+      <button class="btn sm ghost" data-a="resolve" data-id="${x.id}">${ic('check')}${t('resolve')}</button></div>`}
+  </article>`).join('');
 }
 
 // ───────── психолог ─────────
@@ -549,7 +707,8 @@ function complaintsList(list) {
 async function psych(token) {
   const d = await call('psych_view', { p_token: token });
   if (d.error) return view(errBox(d.error));
-  view(`<h2>${t('psych_title')}</h2><p class="muted">${esc(clsName(d.class))} · ${t('psych_hint')}</p>${complaintsList(d.complaints)}`);
+  view(`<header class="page-h"><p class="eyebrow">${esc(clsName(d.class))}</p><h1>${t('psych_title')}</h1><p class="sub">${t('psych_hint')}</p></header>
+    ${d.complaints.length ? complaintsList(d.complaints) : empty('shield', t('t_no_complaints'))}`);
   const run = async (fn, args) => { const r = await call(fn, args); if (r.error) toast(terr(r.error)); psych(token); };
   S.actions.resolve = (el) => run('resolve_complaint', { p_token: token, p_complaint_id: el.dataset.id });
   S.actions.c_hide = (el) => run('psych_card', { p_token: token, p_card_id: el.dataset.id, p_action: el.dataset.hidden === '1' ? 'unhide' : 'hide' });
@@ -558,33 +717,46 @@ async function psych(token) {
 // ───────── родитель: карточка ─────────
 
 function cardForm(v = {}, submitLabel, action) {
-  const opt = (items, cur, none) => `${none ? `<option value="">${esc(none)}</option>` : ''}${items.map((i) => `<option value="${i.id}" ${cur === i.id ? 'selected' : ''}>${esc(name(i))}</option>`).join('')}`;
-  const radio = (nm, items, cur) => items.map((i, idx) => `<label class="radio"><input type="radio" name="${nm}" value="${i.id}" ${(cur ? cur === i.id : idx === 0) ? 'checked' : ''} data-change="${nm}"> ${esc(name(i))}</label>`).join('');
+  const opt = (items, cur, none) => `${none ? `<option value="">${esc(none)}</option>` : ''}${items.map((i) => `<option value="${i.id}"${cur === i.id ? ' selected' : ''}>${esc(name(i))}</option>`).join('')}`;
+  const radios = (nm, items, cur) => items.map((i, idx) => `<label><input type="radio" name="${nm}" value="${i.id}"${(cur ? cur === i.id : idx === 0) ? ' checked' : ''} data-change="${nm}"><span>${esc(i.label ?? name(i))}</span></label>`).join('');
   const offers = v.offers || ['talk'];
-  const vis = ['class', 'parallel', 'school', 'city'].map((id) => ({ id, kz: t(`v_${id}`), ru: t(`v_${id}`) }));
-  return `<form class="card cardform" data-a="${action}">
-    <label>${t('f_sphere')}<select name="sphere" required data-change="sphere">${opt(L.SPHERES, v.sphere, t('f_choose'))}</select></label>
-    <label>${t('f_profession')}<select name="profession" required>${professionOptions(v.sphere, v.profession)}</select></label>
-    <fieldset><legend>${t('f_edu')}</legend>${radio('edu', L.EDU, v.edu || 'university')}</fieldset>
-    <label id="inst-wrap">${t('f_institution')}<select name="institution">${institutionOptions(v.edu || 'university', v.institution)}</select></label>
-    <label class="check"><input type="checkbox" name="studied_away" ${v.studied_away ? 'checked' : ''}> ${t('f_studied_away')}</label>
-    <label class="check"><input type="checkbox" name="returned" ${v.returned ? 'checked' : ''}> ${t('f_returned')}</label>
-    <fieldset><legend>${t('f_work_place')}</legend>${radio('work_place', L.WORK_PLACE, v.work_place)}</fieldset>
-    <label>${t('f_employer')}<select name="employer">${opt(L.EMPLOYER, v.employer, t('f_none'))}</select></label>
-    <label>${t('f_income')}<select name="income">${opt(L.INCOME, v.income, t('f_none'))}</select><small class="muted">${t('f_income_hint')}</small></label>
-    <fieldset><legend>${t('f_offers')}</legend>${L.OFFERS.map((o) => `<label class="check"><input type="checkbox" name="offers" value="${o.id}" ${offers.includes(o.id) ? 'checked' : ''}> ${esc(name(o))}</label>`).join('')}</fieldset>
-    <fieldset><legend>${t('f_visibility')}</legend>${radio('visibility', vis, v.visibility || 'class')}</fieldset>
-    ${action === 'card_create' ? `<label class="check consent"><input type="checkbox" name="consent" required> ${t('f_consent')}</label>` : `<p class="warn">${t('f_update_warn')}</p>`}
-    <button class="btn wide">${submitLabel}</button></form>`;
+  const vis = ['class', 'parallel', 'school', 'city'].map((id) => ({ id, label: t(`v_${id}`) }));
+  const legend = (i, text) => `<legend><i>${i}</i>${text}</legend>`;
+  return `<form class="cardform" data-a="${action}">
+    <fieldset class="fs">${legend(1, t('f_step_prof'))}
+      <label class="field"><span>${t('f_sphere')}</span><select name="sphere" required data-change="sphere">${opt(L.SPHERES, v.sphere, t('f_choose'))}</select></label>
+      <label class="field"><span>${t('f_profession')}</span><select name="profession" required>${professionOptions(v.sphere, v.profession)}</select></label>
+    </fieldset>
+    <fieldset class="fs">${legend(2, t('f_edu'))}
+      <div class="opts">${radios('edu', L.EDU, v.edu || 'university')}</div>
+      <label class="field" id="inst-wrap"><span>${t('f_institution')}</span><select name="institution">${institutionOptions(v.edu || 'university', v.institution)}</select></label>
+      <label class="check"><input type="checkbox" name="studied_away"${v.studied_away ? ' checked' : ''}><span>${t('f_studied_away')}</span></label>
+      <label class="check"><input type="checkbox" name="returned"${v.returned ? ' checked' : ''}><span>${t('f_returned')}</span></label>
+    </fieldset>
+    <fieldset class="fs">${legend(3, t('f_work_place'))}
+      <div class="seg" style="margin-bottom:14px">${radios('work_place', L.WORK_PLACE, v.work_place)}</div>
+      <label class="field"><span>${t('f_employer')}</span><select name="employer">${opt(L.EMPLOYER, v.employer, t('f_none'))}</select></label>
+      <label class="field"><span>${t('f_income')}</span><select name="income">${opt(L.INCOME, v.income, t('f_none'))}</select></label>
+      ${note('lock', t('f_income_hint'))}
+    </fieldset>
+    <fieldset class="fs">${legend(4, t('f_offers'))}
+      <div class="opts">${L.OFFERS.map((o) => `<label class="box"><input type="checkbox" name="offers" value="${o.id}"${offers.includes(o.id) ? ' checked' : ''}><span>${esc(name(o))}</span></label>`).join('')}</div>
+    </fieldset>
+    <fieldset class="fs">${legend(5, t('f_visibility'))}
+      <div class="seg">${radios('visibility', vis, v.visibility || 'class')}</div>
+    </fieldset>
+    ${action === 'card_create' ? `<label class="check consent"><input type="checkbox" name="consent" required><span>${t('f_consent')}</span></label>` : note('alert', t('f_update_warn'), 'warn')}
+    <div class="cta"><button class="btn gold wide">${submitLabel}</button></div>
+  </form>`;
 }
 function professionOptions(sphereId, cur) {
   const list = L.PROFESSIONS.filter((p) => p.s === sphereId);
-  return `<option value="">${esc(t('f_choose'))}</option>${list.map((p) => `<option value="${p.id}" ${cur === p.id ? 'selected' : ''}>${esc(name(p))}</option>`).join('')}`;
+  return `<option value="">${esc(t(sphereId ? 'f_choose' : 'f_choose_sphere'))}</option>${list.map((p) => `<option value="${p.id}"${cur === p.id ? ' selected' : ''}>${esc(name(p))}</option>`).join('')}`;
 }
 function institutionOptions(edu, cur) {
   const types = edu === 'college' ? ['college'] : edu === 'university' ? ['university'] : edu === 'college_university' ? ['college', 'university'] : [];
   const list = L.INSTITUTIONS.filter((i) => types.includes(i.parent));
-  return `<option value="">${esc(t('f_none'))}</option>${list.map((i) => `<option value="${i.id}" ${cur === i.id ? 'selected' : ''}>${esc(name(i))}</option>`).join('')}`;
+  return `<option value="">${esc(t('f_none'))}</option>${list.map((i) => `<option value="${i.id}"${cur === i.id ? ' selected' : ''}>${esc(name(i))}</option>`).join('')}`;
 }
 function bindCardForm() {
   S.actions.sphere = (el) => { el.form.profession.innerHTML = professionOptions(el.value); };
@@ -610,7 +782,9 @@ async function parentNew(token) {
   const info = await call('parent_class_info', { p_parent_token: token });
   if (info.error) return view(errBox(info.error));
   const cls = clsName(info.class);
-  view(`<h2>${esc(t('p_title', { cls }))}</h2><p class="muted">${t('p_hint')}</p>${cardForm({}, t('f_save'), 'card_create')}`);
+  view(`<header class="page-h"><p class="eyebrow">${esc(cls)}</p><h1>${t('p_title')}</h1></header>
+    <ul class="promises"><li>${ic('lock')}<span>${t('p_b1')}</span></li><li>${ic('eye')}<span>${t('p_b2')}</span></li><li>${ic('checkc')}<span>${t('p_b3')}</span></li></ul>
+    ${cardForm({}, t('f_save'), 'card_create')}`);
   bindCardForm();
   S.actions.card_create = async (f) => {
     const card = readCard(f);
@@ -619,9 +793,9 @@ async function parentNew(token) {
     if (r.error) return toast(terr(r.error));
     if (S.demo) S.demoApi.meta.cards[r.card_id] = r.edit_token;
     else remember({ kind: 'parent', token: r.edit_token, n: r.number, cls });
-    view(`<h2>${esc(t('p_created', { n: r.number }))}</h2>
-      ${shareBox(t('link_teacher'), absLink(`e/${r.edit_token}`), { warn: t('p_secret') })}
-      <a class="btn wide" href="${href(`e/${r.edit_token}`)}">${t('p_open_card')}</a>`);
+    view(`<div class="done-h">${mi('checkc', 'xl ok')}<h1>${esc(t('p_created', { n: r.number }))}</h1><p class="sub">${t('p_created_sub')}</p></div>
+      ${shareBox(t('link_teacher'), absLink(`e/${r.edit_token}`), { warn: t('p_secret'), icon: 'key' })}
+      <a class="btn gold wide" href="${href(`e/${r.edit_token}`)}">${t('p_open_card')}${ic('arrow')}</a>`);
   };
 }
 
@@ -631,32 +805,45 @@ async function parentCard(token) {
   const k = d.card;
   const rq = d.requests;
   const active = d.meetings.find((x) => ['proposed', 'confirmed'].includes(x.status) && new Date(x.starts_at).getTime() > api().now() - 2 * 3600e3);
-  const status = k.hidden ? t('status_hidden') : k.approved ? t('status_visible') : t('status_pending');
+  const status = k.hidden ? ['status_hidden', ''] : k.approved ? ['status_visible', 'b-ok'] : ['status_pending', 'b-warn'];
   const defTime = S.demo ? Date.now() + 10 * 60e3 : (() => { const x = new Date(Date.now() + 24 * 3600e3); x.setHours(14, 0, 0, 0); return x.getTime(); })();
   const small = rq.pending < 3;
+  const order = L.OFFERS.map((o) => o.id);
+  const offers = [...k.offers].sort((x, y) => order.indexOf(x) - order.indexOf(y));
+  const places = ['school', 'video', 'work'].filter((p) => !(small && p === 'work'));
+  const formats = offers.filter((o) => !(small && o !== 'talk'));
+  const seg = (nm, items, label) => `<div class="seg">${items.map((v, i) => `<label><input type="radio" name="${nm}" value="${v}"${i === 0 ? ' checked' : ''}><span>${esc(label(v))}</span></label>`).join('')}</div>`;
   const propose = !active && rq.pending > 0 ? `
-    <form class="card" data-a="propose"><h3>${t('e_propose_title')}</h3>
-      ${rq.quorum ? '' : `<p class="muted">${t('e_small')}</p>`}
-      <label>${t('e_when')}<input type="datetime-local" name="at" required value="${localInput(defTime)}"></label>
-      <label>${t('e_place')}<select name="place">${['school', 'video', 'work'].filter((p) => !(small && p === 'work')).map((p) => `<option value="${p}">${placeName(p)}</option>`).join('')}</select></label>
-      <label>${t('e_format')}<select name="format">${k.offers.filter((o) => !(small && o !== 'talk')).map((o) => `<option value="${o}">${esc(offerName(o))}</option>`).join('')}</select></label>
-      <button class="btn wide">${t('e_propose')}</button></form>` : '';
-  const meetingRow = (x) => `<div class="card"><p><b>${esc(when(x.starts_at))}</b>, ${esc(placeName(x.place))}, ${esc(offerName(x.format))} <span class="badge">${esc(stName(x.status))}</span></p>
-    <p class="muted">${esc(t('e_meeting_counts', { r: x.requests, c: x.confirmations }))}</p>
-    ${['confirmed', 'done'].includes(x.status) ? `<button class="btn" data-a="reveal" data-id="${x.id}">${t('e_show_code')}</button><div id="code-${x.id}"></div>` : ''}
-    ${['proposed', 'confirmed'].includes(x.status) ? `<button class="btn small ghost" data-a="p_cancel" data-id="${x.id}">${t('e_cancel')}</button>` : ''}
-    ${['confirmed', 'done'].includes(x.status) ? `<div class="row wrap"><span>${t('e_next')}:</span>${['visit', 'task', 'none'].map((v) => `<button class="chip ${x.next_step === v ? 'on' : ''}" data-a="next" data-id="${x.id}" data-v="${v}">${t(`next_${v}`)}</button>`).join('')}</div>` : ''}
-  </div>`;
-  view(`<h2>${esc(t('e_title', { n: k.number }))}</h2>
-    <p class="muted">${esc(clsName(d.class))}</p>
-    <div class="card" style="--c:${color(k.sphere)}"><h3>${esc(prof(k.profession))}</h3><p>${esc(sphere(k.sphere))} · ${esc(name(byId(L.EDU, k.edu)))}</p>
-      <span class="badge">${esc(status)}</span></div>
-    <div class="card"><p><b>${esc(t('e_requests', { t: rq.total, p: rq.pending }))}</b></p>
-      <p class="muted">${esc(t('e_by_format', rq))}</p>${rq.quorum ? `<p class="ok">${t('e_quorum')}</p>` : ''}</div>
+    <form class="card" data-a="propose">
+      <h3 class="card-h">${ic('calendar')}${t('e_propose_title')}</h3>
+      ${rq.quorum ? '' : note('alert', t('e_small'))}
+      <label class="field"><span>${t('e_when')}</span><input type="datetime-local" name="at" required value="${localInput(defTime)}"></label>
+      <div class="field"><span>${t('e_place')}</span>${seg('place', places, placeName)}</div>
+      <div class="field"><span>${t('e_format')}</span>${seg('format', formats, offerName)}</div>
+      <button class="btn gold wide">${t('e_propose')}</button></form>` : '';
+  const meetingRow = (x) => {
+    const live = ['confirmed', 'done'].includes(x.status);
+    return `<article class="card meet">
+      <div class="mhead">${mi('calendar', 'gold')}<div><b>${esc(when(x.starts_at))}</b><small>${esc(placeName(x.place))} · ${esc(offerName(x.format))}</small></div>${stBadge(x.status)}</div>
+      <p class="muted sm">${esc(t('e_meeting_counts', { r: x.requests, c: x.confirmations }))}</p>
+      ${x.status === 'proposed' ? note('clock', t('e_wait_teacher')) : ''}
+      ${live ? `<button class="btn gold wide" data-a="reveal" data-id="${x.id}">${ic('key')}${t('e_show_code')}</button><div id="code-${x.id}"></div>` : ''}
+      ${live ? `<div class="nextstep"><span class="lbl">${t('e_next')}</span><div class="row wrap">${['visit', 'task', 'none'].map((v) => `<button class="chip${x.next_step === v ? ' on' : ''}" data-a="next" data-id="${x.id}" data-v="${v}">${t(`next_${v}`)}</button>`).join('')}</div></div>` : ''}
+      ${['proposed', 'confirmed'].includes(x.status) ? `<button class="linkbtn danger" data-a="p_cancel" data-id="${x.id}">${ic('x')}${t('e_cancel')}</button>` : ''}
+    </article>`;
+  };
+  view(`<header class="page-h"><p class="eyebrow">${esc(clsName(d.class))}</p><h1>${esc(t('e_title', { n: k.number }))}</h1></header>
+    <section class="mycard" style="--c:${color(k.sphere)}"><span class="mydoor">${ic(`s-${k.sphere}`)}</span>
+      <div><b>${esc(prof(k.profession))}</b><small>${esc(sphere(k.sphere))} · ${esc(eduName(k.edu))}</small><span class="badge ${status[1]}">${t(status[0])}</span></div></section>
+    <section class="card">
+      <div class="reqs-top"><div class="bignum">${rq.total}</div><div><b>${t('e_requests_title')}</b>${rq.pending ? `<small>${esc(t('e_requests_sub', { p: rq.pending }))}</small>` : ''}</div>${rq.pending ? seats(rq.pending) : ''}</div>
+      ${rq.pending ? `<div class="row wrap fmt">${offers.filter((o) => n(rq[o])).map((o) => `<span class="badge">${ic(o)}${esc(offerName(o))} · ${n(rq[o])}</span>`).join('')}</div>` : ''}
+      ${rq.quorum ? note('users', t('e_quorum'), 'ok') : ''}
+    </section>
     ${propose}
     ${d.meetings.map(meetingRow).join('')}
-    <div class="row wrap"><a class="btn ghost" href="${href(`e/${token}/edit`)}">${t('e_edit')}</a>
-      <button class="btn ghost danger" data-a="p_delete">${t('e_delete')}</button></div>`);
+    <div class="row wrap actions"><a class="btn ghost" href="${href(`e/${token}/edit`)}">${ic('edit')}${t('e_edit')}</a>
+      <button class="btn ghost danger" data-a="p_delete">${ic('trash')}${t('e_delete')}</button></div>`);
   const again = () => parentCard(token);
   S.actions.propose = async (f) => {
     const r = await call('propose_meeting', { p_edit_token: token, p_starts_at: new Date(f.at.value).toISOString(), p_place: f.place.value, p_format: f.format.value });
@@ -667,9 +854,10 @@ async function parentCard(token) {
   S.actions.reveal = async (el) => {
     const r = await call('parent_meeting', { p_edit_token: token, p_meeting_id: el.dataset.id, p_action: 'reveal' });
     const box = $(`#code-${el.dataset.id}`);
-    if (r.error) { box.innerHTML = `<p class="warn">${r.error === 'too_early' ? t('e_too_early') : esc(terr(r.error))}</p>`; return; }
+    if (r.error) { box.innerHTML = note('clock', r.error === 'too_early' ? t('e_too_early') : terr(r.error), 'warn'); return; }
+    el.hidden = true;
     box.innerHTML = `<div class="codeshow"><small>${t('e_code_title')}</small><div class="bigcode">${esc(r.code)}</div>
-      <p class="${r.expired ? 'err' : 'muted'}">${r.expired ? t('e_code_expired') : esc(t('e_code_hint', { until: when(r.valid_until) }))}</p></div>`;
+      <p class="${r.expired ? 'err' : ''}">${r.expired ? t('e_code_expired') : esc(t('e_code_hint', { until: when(r.valid_until) }))}</p></div>`;
   };
   S.actions.p_cancel = async (el) => {
     const r = await call('parent_meeting', { p_edit_token: token, p_meeting_id: el.dataset.id, p_action: 'cancel' });
@@ -686,14 +874,15 @@ async function parentCard(token) {
     const r = await call('delete_card', { p_edit_token: token });
     if (r.error) return toast(terr(r.error));
     store.set('saved', store.get('saved', []).filter((s) => s.token !== token));
-    view(`<div class="card"><p class="ok">${t('e_deleted')}</p><a class="btn ghost" href="${href('')}">${t('home')}</a></div>`);
+    view(empty('checkc', t('e_deleted'), '', `<a class="btn ghost" href="${href('')}">${t('home')}</a>`));
   };
 }
 
 async function parentEdit(token) {
   const d = await call('parent_view', { p_edit_token: token });
   if (d.error) return view(errBox(d.error));
-  view(`<h2>${esc(t('e_title', { n: d.card.number }))}</h2>${cardForm(d.card, t('f_update'), 'card_update')}
+  view(`<header class="page-h"><p class="eyebrow">${esc(clsName(d.class))}</p><h1>${esc(t('e_title', { n: d.card.number }))}</h1></header>
+    ${cardForm(d.card, t('f_update'), 'card_update')}
     <a class="btn ghost wide" href="${href(`e/${token}`)}">${t('back')}</a>`);
   bindCardForm();
   S.actions.card_update = async (f) => {
@@ -708,13 +897,18 @@ async function parentEdit(token) {
 // ───────── карта зала (экран на финале) ─────────
 
 async function hall(code) {
+  let last = '';
   const tick = async () => {
     let d;
     try { d = await call('class_map', { p_code: code, p_device: null }); } catch { return; }
-    if (d.error) return view(errBox(d.error));
+    if (d.error) { view(errBox(d.error)); return; }
+    const sig = JSON.stringify(d.cards);
+    if (sig === last) return; // перерисовываем только новое, иначе анимация дверей мигает каждые 5 секунд
+    last = sig;
     S.map = { ...d, code };
-    view(`<div class="hall"><h1>${t('hall_title')}</h1><p>${esc(t('hall_count', { n: d.cards.length }))}</p>
-      <div class="doors big">${d.cards.map(doorTile).join('')}</div></div>`);
+    view(`<div class="hall"><p class="eyebrow">${d.class ? esc(clsName(d.class)) : ''}</p><h1>${t('hall_title')}</h1>
+      <p class="hall-n">${esc(t('hall_count', { n: d.cards.length }))}</p>
+      <div class="doors big">${d.cards.map(door).join('')}</div></div>`, { wide: true, dark: true });
   };
   await tick();
   S.timer = setInterval(tick, 5000);
@@ -735,11 +929,13 @@ async function ensureDemo() {
 async function route() {
   clearInterval(S.timer);
   S.actions = {};
+  S.dirty = false;
+  closeSheet(true);
   let parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   S.demo = parts[0] === 'demo';
   if (S.demo) parts = parts.slice(1);
-  headerRender();
-  document.body.classList.toggle('is-demo', S.demo);
+  S.role = S.demo ? ROLE_OF[parts[0] || ''] || '' : '';
+  chrome();
   try {
     if (S.demo) {
       const meta = await ensureDemo();
@@ -750,7 +946,7 @@ async function route() {
       if (parts[0] === 'parent') {
         const cardId = meta.lastCard && meta.cards[meta.lastCard] ? meta.lastCard : Object.keys(meta.cards)[0];
         await parentCard(meta.cards[cardId]);
-        $('#main').insertAdjacentHTML('beforeend', `<a class="btn ghost wide" href="#/demo/parent/new">${t('demo_parent_new')}</a>`);
+        $('#main').insertAdjacentHTML('beforeend', `<a class="btn ghost wide" href="#/demo/parent/new">${ic('plus')}${t('demo_parent_new')}</a>`);
         return;
       }
     }
@@ -782,13 +978,20 @@ document.addEventListener('click', (e) => {
   if (a === 'copy') { e.preventDefault(); copy(el.dataset.text); return; }
   if (a === 'share') { e.preventDefault(); share(el.dataset.text); return; }
   if (a === 'lang') { setLang(el.dataset.l); route(); return; }
+  if (a === 'demo_help') {
+    const box = $('.demohelp');
+    box.hidden = !box.hidden;
+    el.setAttribute('aria-expanded', String(!box.hidden));
+    return;
+  }
   if (a === 'demo_reset') {
     import('./demo.js').then(async ({ resetDemo }) => {
       S.demoApi = await resetDemo(lang());
       store.set('demo:path', []);
       store.set('demo:device', null);
-      location.hash = '#/demo/student';
-      route();
+      Object.keys(localStorage).filter((k) => k.startsWith('demo:map:') || k.startsWith('demo:tlinks:')).forEach((k) => localStorage.removeItem(k));
+      toast(t('demo_reset_done'));
+      if (location.hash === '#/demo/student') route(); else location.hash = '#/demo/student';
     });
     return;
   }
@@ -805,6 +1008,19 @@ document.addEventListener('change', (e) => {
   if (!el) return;
   const fn = S.actions[el.dataset.change];
   if (fn) fn(el, e);
+});
+// клетки кода: только цифры (или буквы и цифры для кода класса), заглавными
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (!el.matches || !el.matches('.otp input')) return;
+  const v = el.value.toUpperCase().replace(el.inputMode === 'numeric' ? /\D/g : /[^A-Z0-9]/g, '').slice(0, el.maxLength);
+  if (v !== el.value) el.value = v;
+  paintOtp(el);
+});
+document.addEventListener('focusin', (e) => { if (e.target.matches?.('.otp input')) paintOtp(e.target); });
+document.addEventListener('focusout', (e) => { if (e.target.matches?.('.otp input')) paintOtp(e.target); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && $('#sheet').classList.contains('open')) S.actions.close_sheet?.();
 });
 window.addEventListener('hashchange', route);
 

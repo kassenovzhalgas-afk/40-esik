@@ -1,16 +1,16 @@
 {
   "name": "40 есік",
   "short_name": "40 есік",
-  "description": "Сыныптастардың ата-аналары Ақтөбедегі мамандықтардың есігін ашады",
+  "description": "Сыныптастардың ата-аналары өз жұмысын көрсетеді — көзбе-көз.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f4ef",
-  "theme_color": "#1b2230",
+  "background_color": "#f5f2ec",
+  "theme_color": "#0d1230",
   "lang": "kk",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
