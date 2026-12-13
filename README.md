@@ -4,7 +4,7 @@
 
 Команда Enigma (№ 488) · Youthera Hackathon 2026, кейс «Остаться — значит выбрать».
 Живая версия: https://kassenovzhalgas-afk.github.io/40-esik/app/ · демо для жюри: https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo
-Репозитории: https://github.com/hackathon-kz/youthera-hackathon-2026-488-enigma (выдан платформой) и публичный https://github.com/kassenovzhalgas-afk/40-esik — содержимое одинаковое.
+Код: публичный репозиторий https://github.com/kassenovzhalgas-afk/40-esik. Та же история коммитов лежит в выданном платформой закрытом репозитории `hackathon-kz/youthera-hackathon-2026-488-enigma`: доступ к нему есть у организаторов.
 Презентация (PDF, 10 слайдов): [docs/presentation.pdf](docs/presentation.pdf) — собирается из `docs/presentation/presentation.html` командой `node docs/presentation/tools/build.mjs`, кадры приложения — настоящие экраны демо-класса.
 
 ## Место и пользователь
