@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>«40 есік» — памятка классному руководителю и согласие на пилот</title>
+<!-- Печатается в curator-memo.pdf: node docs/pilot/build.mjs (проверяет, что каждый лист помещается в A4). -->
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --ink: #1d1c1a; --ink-2: #3a3833; --muted: #6b665c; --line: #d3cab8; --accent: #b6452c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font: 9.7pt/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  @media screen { body { background: #e9e3d6; padding: 6mm 0; } .page { margin: 0 auto 6mm; box-shadow: 0 0 0 1px #d6cebd; } }
+
+  .page { width: 210mm; height: 296mm; padding: 12mm 14mm 9mm; display: flex; flex-direction: column; background: #fff; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+  p { margin: 0; text-wrap: pretty; }
+  b { font-weight: 650; }
+
+  .top { display: flex; align-items: center; gap: 3mm; padding-bottom: 3mm; border-bottom: 1.2pt solid var(--ink); }
+  .top img { width: 10mm; height: 10mm; display: block; }
+  .brand { font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; }
+  .doc { margin-left: auto; text-align: right; font-size: 8.5pt; line-height: 1.35; color: var(--muted); }
+  .doc b { color: var(--ink); }
+
+  h1 { font-size: 17.5pt; line-height: 1.16; letter-spacing: -0.015em; margin: 5mm 0 2mm; text-wrap: balance; }
+  .lead { font-size: 10pt; line-height: 1.42; color: var(--ink-2); }
+  h2 { font-size: 11pt; line-height: 1.25; margin: 0 0 2.2mm; }
+  h2 span { font-weight: 400; font-size: 9pt; color: var(--muted); margin-left: 1.5mm; }
+  section { margin-top: 4mm; padding-top: 3.6mm; border-top: 0.6pt solid var(--line); }
+
+  /* кнопки приложения — в рамке, названия экранов — в «кавычках» */
+  .btn { display: inline-block; border: 0.7pt solid var(--ink); border-radius: 1.2mm; padding: 0 1.2mm; font-weight: 600; font-size: 0.93em; line-height: 1.32; white-space: nowrap; }
+
+  .today { display: grid; grid-template-columns: 1fr 40mm; gap: 7mm; align-items: start; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 2.1mm; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 6.5mm 1fr; }
+  ol.steps li::before { content: counter(s); font-size: 15pt; font-weight: 700; line-height: 0.95; color: var(--accent); }
+  .qr { align-self: start; border: 1pt solid var(--ink); border-radius: 2mm; padding: 3mm 2.6mm 2.6mm; text-align: center; }
+  .qr img { width: 33mm; height: 33mm; display: block; margin: 0 auto 2mm; }
+  .qr .cap { font-size: 10pt; font-weight: 700; }
+  .qr .sub { font-size: 8.5pt; color: var(--muted); }
+  .qr .url { font-size: 6.6pt; line-height: 1.3; color: var(--muted); margin-top: 1.4mm; word-break: break-all; }
+
+  ul.dots { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4mm; }
+  ul.dots li { position: relative; padding-left: 4.2mm; }
+  ul.dots li::before { content: ''; position: absolute; left: 0.2mm; top: 0.5em; width: 1.6mm; height: 1.6mm; background: var(--accent); border-radius: 0.3mm; }
+
+  .cols { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 8mm; align-items: start; }
+  .goal { display: flex; align-items: baseline; gap: 2.5mm; margin: 0.5mm 0 2.4mm; }
+  .goal .pct { font-size: 22pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--accent); }
+  .goal span:last-child { font-size: 9.5pt; line-height: 1.3; color: var(--ink-2); }
+  .metric p { margin-bottom: 1.8mm; }
+
+  .foot { margin-top: 3.5mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-top: 3mm; border-top: 0.6pt solid var(--line); font-size: 8.5pt; color: var(--muted); }
+  .blank { display: inline-block; width: 58mm; border-bottom: 0.7pt solid var(--ink); margin-left: 1.5mm; }
+
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+
+  /* согласие */
+  .title2 { margin: 6mm 0 0; font-size: 15.5pt; line-height: 1.22; font-weight: 700; letter-spacing: -0.01em; }
+  .title2 span { display: block; }
+  table { width: 100%; border-collapse: collapse; }
+  .fill { margin-top: 5mm; }
+  .fill th { width: 66mm; text-align: left; vertical-align: bottom; font-size: 9pt; font-weight: 600; line-height: 1.3; padding: 0 4mm 1.2mm 0; }
+  .fill th small { display: block; font-weight: 400; color: var(--muted); font-size: 8.3pt; }
+  .fill td { height: 9.5mm; border-bottom: 0.7pt solid var(--ink); }
+  .bi { margin-top: 5.5mm; table-layout: fixed; }
+  .bi th { text-align: left; font-size: 8.5pt; font-weight: 600; color: var(--muted); padding: 0 0 1.6mm; border-bottom: 1pt solid var(--ink); }
+  .bi td { vertical-align: top; padding: 1.9mm 0; border-bottom: 0.5pt solid var(--line); font-size: 9.5pt; line-height: 1.38; }
+  .bi th:first-child, .bi td:first-child { padding-right: 5mm; }
+  .bi th:last-child, .bi td:last-child { padding-left: 5mm; border-left: 0.5pt solid var(--line); }
+  .bi .n { color: var(--accent); font-weight: 700; margin-right: 1.3mm; }
+  .note { margin-top: 2.4mm; font-size: 8.5pt; color: var(--muted); }
+  .agree { display: flex; gap: 3mm; align-items: flex-start; margin-top: 0; font-size: 9.8pt; }
+  .box { flex: none; width: 4.2mm; height: 4.2mm; border: 0.9pt solid var(--ink); border-radius: 0.6mm; margin-top: 0.2mm; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 12mm; margin-top: 4mm; }
+  .sign .wide { grid-column: 1 / -1; }
+  .ln { height: 11mm; border-bottom: 0.7pt solid var(--ink); }
+  .cap2 { margin-top: 1.1mm; font-size: 8.3pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ───────────── Лист 1 — қазақша ───────────── -->
+<div class="page" lang="kk">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Сынып жетекшісіне жадынама</b><br>Пилот — 14 күн</div>
+  </header>
+
+  <main class="body">
+  <div class="intro">
+  <h1>Сынып ата-аналары оқушыларға өз жұмысы туралы айтады</h1>
+  <p class="lead">Ата-аналар аты-жөні мен телефонсыз карточка толтырады: мамандығы, оған апарған жол, қайда жұмыс істейді. 11-сынып оқушылары карточкаларды қарап, әңгіме, жұмысқа бару немесе шағын тапсырма сұрайды. Әр карточканы сіз мақұлдайсыз, әр кездесуді сіз растайсыз. Мектепке тегін.</p>
+  </div>
+
+  <section class="today">
+    <div>
+      <h2>Бүгін — 10 минут</h2>
+      <ol class="steps">
+        <li><p><b>Сынып құрыңыз.</b> QR-кодты ата-аналар чатына жазатын телефонның камерасымен ашыңыз. Мектепті, сыныпты, әріпті, тілді және оқушылар санын толтырып, <span class="btn">Құру</span> түймесін басыңыз.</p></li>
+        <li><p><b>Сілтемелерді өзіңізге сақтаңыз.</b> «Сынып құрылды» экранында <span class="btn">Өзіме жіберу</span> түймесін басып, өзіңізге арналған чатты таңдаңыз. Хабарламада мұғалім панелі мен барлық сілтеме бар — оны ортақ чатқа жібермеңіз.</p></li>
+        <li><p><b>Ата-аналар чатына және оқушыларға жіберіңіз.</b> Дайын мәтіндер — сол экрандағы 2- және 3-қадамда. Ата-ана карточканы 1–2 минутта толтырады.</p></li>
+        <li><p><b>Сілтемені мектеп психологына беріңіз</b> (4-қадам): шағымдар осы сілтемеге түседі.</p></li>
+      </ol>
+    </div>
+    <div class="qr">
+      <img src="qr-new-class.svg" alt="QR: сынып құру">
+      <div class="cap">Сынып құру</div>
+      <div class="sub">Телефон камерасын бағыттаңыз</div>
+      <div class="url">kassenovzhalgas-afk.github.io/<wbr>40-esik/app/#/new</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Әрі қарай — күніне 2–3 минут <span>«Сынып панелі» → «Істеу керек»</span></h2>
+    <ul class="dots">
+      <li><b>«Жаңа карточка».</b> Оқып шығып, <span class="btn">Мақұлдау</span> түймесін басыңыз. Оқушылар тек мақұлданған карточкаларды көреді; ата-ана карточканы өзгертсе, оны қайта мақұлдаңыз.</li>
+      <li><b>«Ата-аналарға жіберіңіз».</b> Оқушылар <span class="btn">Қалаймын</span> түймесін басқанда, <span class="btn">Мәтінді көшіру</span> түймесін басып, мәтінді ата-аналар чатына кірістіріңіз.</li>
+      <li><b>«Уақытты растаңыз».</b> Ата-ана уақыт пен орынды ұсынды — мектепте, видео арқылы немесе сізбен бірге жұмыста. <span class="btn">Растау</span> түймесін басыңыз — оқушылар кездесуді өз телефонынан көреді.</li>
+      <li><b>Кездесуде</b> ата-ана төрт цифрлы кодты көрсетеді, оқушылар оны енгізеді. Кездесуден кейін: «Қанша келді?» → <span class="btn">Белгілеу</span>.</li>
+    </ul>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2>Қауіпсіздік</h2>
+      <ul class="dots">
+        <li>Ешкімнің аты-жөні мен телефоны сұралмайды — оқушылардың да, ата-аналардың да.</li>
+        <li>Ересектер — тек сіздің сыныбыңыздың ата-аналары: карточка сілтемесі тек ата-аналар чатында.</li>
+        <li>Сұраныс үштен аз болса — тек сіздің қатысуыңызбен әңгіме; топтық кездесу — мектепте, видео арқылы немесе сізбен бірге жұмыста.</li>
+        <li>Әр карточкада шағым түймесі бар: шағым сізге және психологқа келеді, карточканы жасыруға болады.</li>
+        <li>Сұраныс пен кездесу 60 күннен кейін жойылады.</li>
+      </ul>
+    </div>
+    <div class="metric">
+      <h2>Пилот нені көрсетеді</h2>
+      <div class="goal"><span class="pct">60%</span><span>сынып оқушылары — 14 күндегі мақсат</span></div>
+      <p>Оқушы өз сұранысы бойынша кездесуде ересектің кодын енгізсе және сіз оның келгенін белгілесеңіз, ол есепке алынады. Сан панельде тұр: «Сынып метрикасы» — «N ішінен X».</p>
+      <ul class="dots">
+        <li>7- және 14-күні «Сынып метрикасы» скриншотын бізге жіберіңіз, онда есімдер жоқ. 14 желтоқсанда бастасаңыз — бұл 21 және 28 желтоқсан.</li>
+        <li>Пилотқа келісім — бөлек парақта: келіссеңіз, қол қойыңыз.</li>
+      </ul>
+    </div>
+  </section>
+  </main>
+
+  <footer class="foot">
+    <span>Enigma командасы (№488) · Youthera Hackathon 2026</span>
+    <span>Сұрақтар:<span class="blank"></span></span>
+  </footer>
+</div>
+
+<!-- ───────────── Лист 2 — русский ───────────── -->
+<div class="page" lang="ru">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Памятка классному руководителю</b><br>Пилот — 14 дней</div>
+  </header>
+
+  <main class="body">
+  <div class="intro">
+  <h1>Родители класса рассказывают ученикам о своей работе</h1>
+  <p class="lead">Родители заполняют карточку без имени и телефона: профессия, путь к ней, где работают. Ученики 11 класса смотрят карточки и просят разговор, визит на работу или мини-задачу. Каждую карточку одобряете вы, каждую встречу подтверждаете вы. Для школы — бесплатно.</p>
+  </div>
+
+  <section class="today">
+    <div>
+      <h2>Сегодня — 10 минут</h2>
+      <ol class="steps">
+        <li><p><b>Создайте класс.</b> Откройте QR-код камерой телефона, с которого пишете в родительский чат. Укажите школу, класс, букву, язык и число учеников и нажмите <span class="btn">Создать</span>.</p></li>
+        <li><p><b>Сохраните ссылки себе.</b> На экране «Класс создан» нажмите <span class="btn">Отправить себе</span> и выберите чат с самим собой. В сообщении — панель учителя и все ссылки класса; в общие чаты его не пересылайте.</p></li>
+        <li><p><b>Отправьте в родительский чат и ученикам.</b> Готовые тексты — в шагах 2 и 3 на том же экране. Родителю на карточку хватит 1–2 минут.</p></li>
+        <li><p><b>Передайте ссылку школьному психологу</b> (шаг 4): по ней приходят жалобы.</p></li>
+      </ol>
+    </div>
+    <div class="qr">
+      <img src="qr-new-class.svg" alt="QR: создать класс">
+      <div class="cap">Создать класс</div>
+      <div class="sub">Наведите камеру телефона</div>
+      <div class="url">kassenovzhalgas-afk.github.io/<wbr>40-esik/app/#/new</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Дальше — 2–3 минуты в день <span>«Панель класса» → «Нужно сделать»</span></h2>
+    <ul class="dots">
+      <li><b>«Новая карточка».</b> Прочитайте и нажмите <span class="btn">Одобрить</span>. Ученики видят только одобренные карточки; если родитель изменит карточку, одобрите её снова.</li>
+      <li><b>«Перешлите родителям».</b> Когда ученики нажмут <span class="btn">Хочу</span>, нажмите <span class="btn">Скопировать текст</span> и вставьте его в родительский чат.</li>
+      <li><b>«Подтвердите время».</b> Родитель предложил время и место — в школе, по видео или на работе вместе с вами. Нажмите <span class="btn">Подтвердить</span> — ученики увидят встречу у себя в телефоне.</li>
+      <li><b>На встрече</b> родитель показывает код из четырёх цифр, ученики вводят его. После встречи: «Сколько пришло?» → <span class="btn">Отметить</span>.</li>
+    </ul>
+  </section>
+
+  <section class="cols">
+    <div>
+      <h2>Безопасность</h2>
+      <ul class="dots">
+        <li>В приложении нет ни имён, ни телефонов — ни у учеников, ни у родителей.</li>
+        <li>Взрослые — только родители вашего класса: ссылка на карточку есть только в родительском чате.</li>
+        <li>Меньше трёх запросов — только разговор при вас. Групповая встреча — в школе, по видео или визит на работу вместе с вами.</li>
+        <li>На каждой карточке есть кнопка жалобы: жалоба приходит вам и психологу, карточку можно скрыть.</li>
+        <li>Запросы и встречи удаляются через 60 дней.</li>
+      </ul>
+    </div>
+    <div class="metric">
+      <h2>Что покажет пилот</h2>
+      <div class="goal"><span class="pct">60%</span><span>учеников класса — цель за 14 дней</span></div>
+      <p>Ученик засчитан, если на встрече по своему запросу ввёл код взрослого, а вы отметили, что он пришёл. Число видно в панели: «Метрика класса» — «X из N».</p>
+      <ul class="dots">
+        <li>На 7-й и 14-й день пришлите нам снимок экрана «Метрика класса» — имён в нём нет. Старт 14 декабря — это 21 и 28 декабря.</li>
+        <li>Согласие на пилот — на отдельном листе: подпишите, если согласны.</li>
+      </ul>
+    </div>
+  </section>
+  </main>
+
+  <footer class="foot">
+    <span>Команда Enigma (№488) · Youthera Hackathon 2026</span>
+    <span>Вопросы:<span class="blank"></span></span>
+  </footer>
+</div>
+
+<!-- ───────────── Лист 3 — келісім / согласие ───────────── -->
+<div class="page" lang="kk">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Келісім · Согласие</b><br>Пилот — 14 күн · 14 дней</div>
+  </header>
+
+  <main class="body">
+  <div class="title2">
+    <span>«40 есік» веб-қосымшасының пилотына келісім</span>
+    <span lang="ru">Согласие на пилот веб-приложения «40 есік»</span>
+  </div>
+
+  <table class="fill">
+    <tr><th>Сынып жетекшісі<small lang="ru">Классный руководитель — ФИО</small></th><td></td></tr>
+    <tr><th>Сынып<small lang="ru">Класс</small></th><td></td></tr>
+    <tr><th>Мектеп, қала<small lang="ru">Школа, город</small></th><td></td></tr>
+    <tr><th>Пилоттың басталу күні<small lang="ru">Дата начала пилота</small></th><td></td></tr>
+  </table>
+
+  <div>
+  <table class="bi">
+    <colgroup><col><col></colgroup>
+    <tr><th>Қазақ тілінде</th><th lang="ru">На русском языке</th></tr>
+    <tr>
+      <td>Мен, жоғарыда аты-жөні көрсетілген сынып жетекшісі, Enigma командасының (№488) «40 есік» веб-қосымшасының пилотын осы сыныпта көрсетілген күннен бастап 14 күн бойы өткізуге келісемін. Шарттары:</td>
+      <td lang="ru">Я, классный руководитель, указанный(ая) выше, согласен(на) провести в этом классе пилот веб-приложения «40 есік» команды Enigma (№488) в течение 14 дней с указанной даты. Условия:</td>
+    </tr>
+    <tr>
+      <td><span class="n">1</span>Қосымша оқушылар мен ата-аналардың аты-жөнін және телефонын жинамайды.</td>
+      <td lang="ru"><span class="n">1</span>Приложение не собирает имён и телефонов учеников и родителей.</td>
+    </tr>
+    <tr>
+      <td><span class="n">2</span>Оқушылар ата-аналардың карточкаларын сынып жетекшісі мақұлдағаннан кейін ғана көреді.</td>
+      <td lang="ru"><span class="n">2</span>Ученики видят карточки родителей только после одобрения классного руководителя.</td>
+    </tr>
+    <tr>
+      <td><span class="n">3</span>Кездесулер топпен немесе сынып жетекшісінің қатысуымен өтеді: мектепте, видео арқылы немесе мұғаліммен бірге жұмысқа бару.</td>
+      <td lang="ru"><span class="n">3</span>Встречи проходят группой или при классном руководителе: в школе, по видео или визитом на работу вместе с учителем.</td>
+    </tr>
+    <tr>
+      <td><span class="n">4</span>Қатысу ерікті. Ата-ана өз карточкасын кез келген уақытта өзгерте немесе жоя алады.</td>
+      <td lang="ru"><span class="n">4</span>Участие добровольное. Родитель может изменить или удалить свою карточку в любой момент.</td>
+    </tr>
+    <tr>
+      <td><span class="n">5</span>Youthera Hackathon 2026 есебінде команда пилоттың тек жалпы сандарын көрсетеді: карточкалар, сұраныстар, кездесулер және растаулар саны.</td>
+      <td lang="ru"><span class="n">5</span>В отчёте Youthera Hackathon 2026 команда приводит только общие числа пилота: сколько карточек, запросов, встреч и подтверждений.</td>
+    </tr>
+  </table>
+  <p class="note">Ата-аналардың келісімі карточканың өзінде алынады — жіберер алдында белгі қояды. <span lang="ru">Согласие родителей собирается в самой карточке — отметка перед отправкой.</span></p>
+  </div>
+
+  <div>
+  <div class="agree"><span class="box"></span><p>Мектеп атауын хакатон есебінде көрсетуге рұқсат етемін. <span lang="ru">Разрешаю указать название школы в отчёте хакатона.</span></p></div>
+
+  <div class="sign">
+    <div><div class="ln"></div><div class="cap2">Күні <span lang="ru">· Дата</span></div></div>
+    <div><div class="ln"></div><div class="cap2">Қолы <span lang="ru">· Подпись</span></div></div>
+    <div class="wide"><div class="ln"></div><div class="cap2">Келісілді, қажет болса: лауазымы, аты-жөні, қолы <span lang="ru">· Согласовано, при необходимости: должность, ФИО, подпись</span></div></div>
+  </div>
+  </div>
+  </main>
+
+  <footer class="foot">
+    <span>Enigma командасы (№488) · Youthera Hackathon 2026</span>
+    <span>Байланыс · Контакт:<span class="blank"></span></span>
+  </footer>
+</div>
+
+</body>
+</html>
