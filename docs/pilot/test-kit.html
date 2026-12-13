@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>«40 есік» — комплект тест-раунда: протокол, задачи, записи, SUS KZ/RU, интервью</title>
+<!-- Печатается в test-kit.pdf: node docs/pilot/build.mjs test-kit (проверяет, что каждый лист помещается в A4).
+     Тексты задач, обращения к тестеру и SUS — из протокола docs/testing.md; Т0 — «Угадай свой класс». -->
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --ink: #1d1c1a; --ink-2: #3a3833; --muted: #6b665c; --line: #d3cab8; --accent: #b6452c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font: 9.7pt/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: #fff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  @media screen { body { background: #e9e3d6; padding: 6mm 0; } .page { margin: 0 auto 6mm; box-shadow: 0 0 0 1px #d6cebd; } }
+
+  .page { width: 210mm; height: 296mm; padding: 12mm 14mm 9mm; display: flex; flex-direction: column; background: #fff; overflow: hidden; break-after: page; }
+  .page:last-child { break-after: auto; }
+  p { margin: 0; text-wrap: pretty; }
+  b { font-weight: 650; }
+
+  .top { display: flex; align-items: center; gap: 3mm; padding-bottom: 3mm; border-bottom: 1.2pt solid var(--ink); }
+  .top img { width: 10mm; height: 10mm; display: block; }
+  .brand { font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; }
+  .doc { margin-left: auto; text-align: right; font-size: 8.5pt; line-height: 1.35; color: var(--muted); }
+  .doc b { color: var(--ink); }
+
+  h1 { font-size: 17.5pt; line-height: 1.16; letter-spacing: -0.015em; margin: 5mm 0 2mm; text-wrap: balance; }
+  .lead { font-size: 10pt; line-height: 1.42; color: var(--ink-2); }
+  h2 { font-size: 11pt; line-height: 1.25; margin: 0 0 2.2mm; }
+  h2 span { font-weight: 400; font-size: 9pt; color: var(--muted); margin-left: 1.5mm; }
+  section { margin-top: 4mm; padding-top: 3.6mm; border-top: 0.6pt solid var(--line); }
+
+  /* кнопки приложения — в рамке, названия экранов — в «кавычках» */
+  .btn { display: inline-block; border: 0.7pt solid var(--ink); border-radius: 1.2mm; padding: 0 1.2mm; font-weight: 600; font-size: 0.93em; line-height: 1.32; white-space: nowrap; }
+
+  .today { display: grid; grid-template-columns: 1fr 40mm; gap: 7mm; align-items: start; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 2.1mm; }
+  ol.steps li { counter-increment: s; display: grid; grid-template-columns: 6.5mm 1fr; }
+  ol.steps li::before { content: counter(s); font-size: 15pt; font-weight: 700; line-height: 0.95; color: var(--accent); }
+  .qr { align-self: start; border: 1pt solid var(--ink); border-radius: 2mm; padding: 3mm 2.6mm 2.6mm; text-align: center; }
+  .qr img { width: 33mm; height: 33mm; display: block; margin: 0 auto 2mm; }
+  .qr .cap { font-size: 10pt; font-weight: 700; }
+  .qr .sub { font-size: 8.5pt; color: var(--muted); }
+  .qr .url { font-size: 6.6pt; line-height: 1.3; color: var(--muted); margin-top: 1.4mm; word-break: break-all; }
+
+  ul.dots { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.4mm; }
+  ul.dots li { position: relative; padding-left: 4.2mm; }
+  ul.dots li::before { content: ''; position: absolute; left: 0.2mm; top: 0.5em; width: 1.6mm; height: 1.6mm; background: var(--accent); border-radius: 0.3mm; }
+
+  .cols { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 8mm; align-items: start; }
+  .goal { display: flex; align-items: baseline; gap: 2.5mm; margin: 0.5mm 0 2.4mm; }
+  .goal .pct { font-size: 22pt; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: var(--accent); }
+  .goal span:last-child { font-size: 9.5pt; line-height: 1.3; color: var(--ink-2); }
+  .metric p { margin-bottom: 1.8mm; }
+
+  .foot { margin-top: 3.5mm; display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; padding-top: 3mm; border-top: 0.6pt solid var(--line); font-size: 8.5pt; color: var(--muted); }
+  .blank { display: inline-block; width: 58mm; border-bottom: 0.7pt solid var(--ink); margin-left: 1.5mm; }
+
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+
+  /* согласие */
+  .title2 { margin: 6mm 0 0; font-size: 15.5pt; line-height: 1.22; font-weight: 700; letter-spacing: -0.01em; }
+  .title2 span { display: block; }
+  table { width: 100%; border-collapse: collapse; }
+  .fill { margin-top: 5mm; }
+  .fill th { width: 66mm; text-align: left; vertical-align: bottom; font-size: 9pt; font-weight: 600; line-height: 1.3; padding: 0 4mm 1.2mm 0; }
+  .fill th small { display: block; font-weight: 400; color: var(--muted); font-size: 8.3pt; }
+  .fill td { height: 9.5mm; border-bottom: 0.7pt solid var(--ink); }
+  .bi { margin-top: 5.5mm; table-layout: fixed; }
+  .bi th { text-align: left; font-size: 8.5pt; font-weight: 600; color: var(--muted); padding: 0 0 1.6mm; border-bottom: 1pt solid var(--ink); }
+  .bi td { vertical-align: top; padding: 1.9mm 0; border-bottom: 0.5pt solid var(--line); font-size: 9.5pt; line-height: 1.38; }
+  .bi th:first-child, .bi td:first-child { padding-right: 5mm; }
+  .bi th:last-child, .bi td:last-child { padding-left: 5mm; border-left: 0.5pt solid var(--line); }
+  .bi .n { color: var(--accent); font-weight: 700; margin-right: 1.3mm; }
+  .note { margin-top: 2.4mm; font-size: 8.5pt; color: var(--muted); }
+  .agree { display: flex; gap: 3mm; align-items: flex-start; margin-top: 0; font-size: 9.8pt; }
+  .box { flex: none; width: 4.2mm; height: 4.2mm; border: 0.9pt solid var(--ink); border-radius: 0.6mm; margin-top: 0.2mm; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm 12mm; margin-top: 4mm; }
+  .sign .wide { grid-column: 1 / -1; }
+  .ln { height: 11mm; border-bottom: 0.7pt solid var(--ink); }
+  .cap2 { margin-top: 1.1mm; font-size: 8.3pt; color: var(--muted); }
+
+  /* комплект тест-раунда */
+  .task h2 span, .between h2 span { font-weight: 400; font-size: 9pt; color: var(--accent); margin-left: 1.5mm; }
+  .task .bi, .bi.k { margin-top: 0; }
+  .task .bi td { padding: 1.2mm 0; }
+  .ok { margin-top: 1.2mm; font-size: 8.8pt; color: var(--ink-2); }
+  .between p { font-size: 9.2pt; line-height: 1.55; }
+  .tester, .iv { border-top: 0.9pt solid var(--ink); padding-top: 2.2mm; }
+  .th { font-size: 9.3pt; line-height: 1.5; }
+  .b1, .b2 { display: inline-block; border-bottom: 0.7pt solid var(--ink); margin: 0 2.5mm 0 1mm; width: 12mm; height: 3.6mm; vertical-align: baseline; }
+  .b2 { width: 34mm; }
+  i.bx, .yn i { display: inline-block; width: 3.4mm; height: 3.4mm; border: 0.8pt solid var(--ink); border-radius: 0.5mm; margin: 0 1mm 0 2mm; vertical-align: -0.5mm; }
+  .log { margin-top: 1.6mm; table-layout: fixed; }
+  .log th { text-align: left; font-size: 8.2pt; font-weight: 600; color: var(--muted); padding: 0 1.5mm 1mm 0; border-bottom: 0.8pt solid var(--ink); }
+  .log td { height: 9.8mm; border-bottom: 0.5pt solid var(--line); font-size: 9pt; padding-right: 1.5mm; }
+  .log th:nth-child(1) { width: 15mm; } .log th:nth-child(2) { width: 52mm; } .log th:nth-child(3) { width: 20mm; }
+  .log td + td + td { border-left: 0.5pt solid var(--line); }
+  .tc { font-weight: 700; color: var(--accent); }
+  .yn { font-size: 8.6pt; white-space: nowrap; }
+  .yn i:first-child { margin-left: 0; }
+  .who { margin-top: 3mm; font-size: 10pt; }
+  .sus { table-layout: fixed; }
+  .sus th { font-size: 9pt; font-weight: 700; padding-bottom: 1.4mm; border-bottom: 1pt solid var(--ink); }
+  .sus th:nth-child(1) { width: 8mm; } .sus th:nth-child(n+3) { width: 11.5mm; text-align: center; }
+  .sus td { border-bottom: 0.5pt solid var(--line); padding: 2.6mm 2mm 2.6mm 0; font-size: 10.2pt; line-height: 1.35; }
+  .sn { color: var(--accent); font-weight: 700; }
+  .sq { text-align: center; padding-right: 0 !important; }
+  .sq i { display: inline-block; width: 6mm; height: 6mm; border: 0.9pt solid var(--ink); border-radius: 0.8mm; vertical-align: middle; }
+  .oral { margin-top: 0; }
+  .oral p { font-size: 9.5pt; }
+  .oral .q2 { margin-top: 3mm; }
+  .oral .ln { height: 9mm; }
+  .lab { margin-top: 2.2mm; font-size: 8.6pt; color: var(--muted); }
+  .iv .ln { height: 8.5mm; }
+  .hyp { margin-top: 2.6mm; font-size: 8.6pt; line-height: 1.5; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="page" lang="ru">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Тест-раунд</b><br>Протокол ведущего</div>
+  </header>
+  <main class="body">
+    <div>
+      <h1>Тест-раунд: протокол ведущего</h1>
+      <p class="lead">Тестеры — одиннадцатиклассники не из команды. Один тестер — около 10 минут. Нужен хотя бы один тест на казахском, один на русском и один на недорогом Android. Задачи — на листе 2, записи — на листе 3, анкета SUS — листы 4 и 5 (по одной на тестера).</p>
+    </div>
+    <section>
+      <h2>Перед каждым тестером</h2>
+      <ol class="steps">
+        <li><p>Лучше телефон самого ученика. Открыть <b>kassenovzhalgas-afk.github.io/40-esik/app/#/demo/student</b></p></li>
+        <li><p>Вверху выбрать язык тестера: <span class="btn">ҚАЗ</span> или <span class="btn">РУС</span>.</p></li>
+        <li><p>Нажать <span class="btn">↺</span> «Начать демо заново»: «Угадай свой класс» появится снова.</p></li>
+        <li><p>Имён не пишем — «Ученик 1». Согласие спрашиваем устно. Включить секундомер.</p></li>
+      </ol>
+    </section>
+    <section>
+      <h2>Что сказать тестеру</h2>
+      <table class="bi">
+        <tr><th>По-русски</th><th>Қазақша</th></tr>
+        <tr><td>Мы проверяем приложение, а не тебя: если что-то непонятно, виновато приложение. Я прочитаю четыре задачи. Делай как обычно и говори вслух, что думаешь. Помогать я не буду — так мы найдём, что исправить. Записываем только время и то, что мешало. Остановиться можно в любой момент.</td>
+            <td>Біз сені емес, қосымшаны тексеріп жатырмыз: бірдеңе түсініксіз болса, қосымша кінәлі. Мен төрт тапсырма оқимын. Әдеттегідей істе және не ойлап тұрғаныңды дауыстап айт. Мен көмектеспеймін — солай нені түзету керегін табамыз. Тек уақыт пен кедергілерді жазамыз. Кез келген уақытта тоқтауға болады.</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Правила ведущего</h2>
+      <ul class="dots">
+        <li>Читать задачу дословно; секундомер — после последнего слова.</li>
+        <li>На вопросы отвечать: «Как бы ты сделал(а), если бы меня не было?»</li>
+        <li>Застрял(а) больше 60 секунд или второй раз просит помощи — одна подсказка и отметка «с подсказкой».</li>
+        <li>3 минуты без результата — стоп и отметка «нет».</li>
+        <li>Что мешало — записывать дословно: «где тут…», «я думал(а), что…».</li>
+        <li>Не объяснять и не защищать приложение до конца теста.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>После задач</h2>
+      <ol class="steps">
+        <li><p>Дать анкету SUS на языке тестера (лист 4 или 5), 10 ответов от 1 до 5.</p></li>
+        <li><p>Спросить и записать дословно внизу анкеты: «Что было самым непонятным?» и «Нажал(а) бы ты „Хочу“ по-настоящему? Почему?» — это проверка гипотезы H3.</p></li>
+        <li><p>Сфотографировать анкету и лист записей и прислать в чат команды.</p></li>
+      </ol>
+    </section>
+  </main>
+  <footer class="foot"><span>«40 есік» · Enigma №488 · тест-раунд, 14.12.2026</span><span>1 / 6</span></footer>
+</div>
+
+<div class="page" lang="ru">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Тест-раунд</b><br>Задачи Т0–Т3, KZ и RU</div>
+  </header>
+  <main class="body">
+    <div>
+      <h1>Четыре задачи: читать дословно</h1>
+      <p class="lead">Задачу читаем на языке тестера. Т0 появляется сама при первом открытии карты: её засекаем отдельно, Т1 — от экрана с дверями.</p>
+    </div>
+    <section class="task">
+      <h2>Т0. Угадай свой класс <span>цель — до 60 с</span></h2>
+      <table class="bi"><tr><td>Это приложение твоего класса. Ответь на вопросы о родителях класса и открой карту.</td><td>Бұл — сыныбыңның қосымшасы. Сынып ата-аналары туралы сұрақтарға жауап беріп, картаны аш.</td></tr></table>
+      <p class="ok"><b>Успех:</b> ответил(а) на три шкалы → «Проверить» → «Открыть двери», видна карта с дверями. Нажал(а) «Пропустить» — отметка «нет», записать почему. Смотрим: понял(а) ли, что надо нажать на шкалу.</p>
+    </section>
+    <section class="task">
+      <h2>Т1. Найти и попросить <span>цель — до 60 с</span></h2>
+      <table class="bi"><tr><td>Ты хочешь работать в Актобе и пока не уверен(а) насчёт вуза. Найди в карте класса профессию, в которую пришли через колледж и где работают в самом Актобе, и попроси разговор с этим взрослым.</td><td>Сен Ақтөбеде жұмыс істегің келеді, бірақ ЖОО туралы әлі шешпедің. Сынып картасынан колледж арқылы келген және дәл Ақтөбеде жұмыс істейтін мамандықты тауып, сол ересек адаммен әңгіме сұра.</td></tr></table>
+      <p class="ok"><b>Успех:</b> на карточке «Запрос отправлен». Засчитываем №2, 6, 8, 9 и школьные «Электромонтёр» («Электромонтер»), «Фельдшер скорой помощи» («Жедел жәрдем фельдшері»). №3 и №7 — работа в области, не засчитываем.</p>
+    </section>
+    <section class="between">
+      <h2>Между Т1 и Т2 — ведущий сам, около 30 секунд</h2>
+      <p>«Родитель» (Ата-ана) → <span class="btn">Предложить</span> · «Учитель» (Мұғалім) → «Встречи» → <span class="btn">Подтвердить</span> · «Родитель» → <span class="btn">Показать код</span>, запомнить 4 цифры · «Ученик» (Оқушы) → отдать телефон.</p>
+    </section>
+    <section class="task">
+      <h2>Т2. Узнать о встрече <span>цель — до 30 с</span></h2>
+      <table class="bi"><tr><td>Взрослый согласился, встречу назначили. Узнай, когда и где она будет.</td><td>Ересек адам келісті, кездесу белгіленді. Оның қашан және қайда болатынын біл.</td></tr></table>
+      <p class="ok"><b>Успех:</b> тестер называет время и место из «Мои запросы и встречи».</p>
+    </section>
+    <section class="task">
+      <h2>Т3. Подтвердить встречу <span>цель — до 60 с</span></h2>
+      <table class="bi"><tr><td>Ты на встрече. Взрослый показывает код [4 цифры]. Подтверди, что ты был(а) на встрече, и ответь на вопросы после неё.</td><td>Сен кездесудесің. Ересек адам кодты көрсетіп тұр: [4 цифр]. Кездесуде болғаныңды растап, кейінгі сұрақтарға жауап бер.</td></tr></table>
+      <p class="ok"><b>Успех:</b> «Действие подтверждено ✓», затем «Спасибо! Ответы сохранены…».</p>
+    </section>
+  </main>
+  <footer class="foot"><span>«40 есік» · Enigma №488 · тест-раунд, 14.12.2026</span><span>2 / 6</span></footer>
+</div>
+
+<div class="page" lang="ru">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Тест-раунд</b><br>Записи: 4 тестера</div>
+  </header>
+  <main class="body">
+    <div>
+      <h1>Записи ведущего</h1>
+      <p class="lead">Один блок — один тестер. Время — от последнего слова задачи до успеха. Вечером эти строки переносим в журнал тестирования (docs/testing.md).</p>
+    </div>
+    <div class="tester">
+      <p class="th">Ученик №<span class="b1"></span> класс<span class="b1"></span> язык: <i class="bx"></i>KZ <i class="bx"></i>RU · телефон<span class="b2"></span> раунд: <i class="bx"></i>1 <i class="bx"></i>2</p>
+      <table class="log"><tr><th>Задача</th><th>Справился</th><th>Время, с</th><th>Что мешало — дословно</th></tr><tr><td class="tc">Т0</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т1</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т2</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т3</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr></table>
+    </div>
+    <div class="tester">
+      <p class="th">Ученик №<span class="b1"></span> класс<span class="b1"></span> язык: <i class="bx"></i>KZ <i class="bx"></i>RU · телефон<span class="b2"></span> раунд: <i class="bx"></i>1 <i class="bx"></i>2</p>
+      <table class="log"><tr><th>Задача</th><th>Справился</th><th>Время, с</th><th>Что мешало — дословно</th></tr><tr><td class="tc">Т0</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т1</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т2</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т3</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr></table>
+    </div>
+    <div class="tester">
+      <p class="th">Ученик №<span class="b1"></span> класс<span class="b1"></span> язык: <i class="bx"></i>KZ <i class="bx"></i>RU · телефон<span class="b2"></span> раунд: <i class="bx"></i>1 <i class="bx"></i>2</p>
+      <table class="log"><tr><th>Задача</th><th>Справился</th><th>Время, с</th><th>Что мешало — дословно</th></tr><tr><td class="tc">Т0</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т1</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т2</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т3</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr></table>
+    </div>
+    <div class="tester">
+      <p class="th">Ученик №<span class="b1"></span> класс<span class="b1"></span> язык: <i class="bx"></i>KZ <i class="bx"></i>RU · телефон<span class="b2"></span> раунд: <i class="bx"></i>1 <i class="bx"></i>2</p>
+      <table class="log"><tr><th>Задача</th><th>Справился</th><th>Время, с</th><th>Что мешало — дословно</th></tr><tr><td class="tc">Т0</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т1</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т2</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr><tr><td class="tc">Т3</td><td class="yn"><i></i>да <i></i>подск. <i></i>нет</td><td></td><td></td></tr></table>
+    </div>
+  </main>
+  <footer class="foot"><span>«40 есік» · Enigma №488 · тест-раунд, 14.12.2026</span><span>3 / 6</span></footer>
+</div>
+
+<div class="page" lang="ru">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Анкета SUS</b><br>По одной на тестера</div>
+  </header>
+  <main class="body">
+    <div>
+      <h1>Анкета после теста</h1>
+      <p class="lead">Отметь одну клетку в каждой строке: насколько ты согласен(на) с утверждением. Правильных ответов нет, анкета без имени.</p>
+      <p class="who">Ученик №<span class="b1"></span> · раунд <span class="b1"></span> · дата <span class="b1"></span></p>
+    </div>
+    <table class="sus">
+      <tr><th></th><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+      <tr><td class="sn">1</td><td>Я бы хотел(а) пользоваться этим приложением часто.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">2</td><td>Приложение показалось мне слишком сложным.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">3</td><td>Приложением было легко пользоваться.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">4</td><td>Мне понадобилась бы помощь знающего человека, чтобы пользоваться этим приложением.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">5</td><td>Разные части приложения хорошо связаны между собой.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">6</td><td>В приложении слишком много несостыковок.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">7</td><td>Думаю, большинство людей очень быстро разберутся в этом приложении.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">8</td><td>Пользоваться приложением было очень неудобно.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">9</td><td>Я чувствовал(а) себя уверенно, пользуясь приложением.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">10</td><td>Мне пришлось многое узнать, прежде чем я смог(ла) начать пользоваться приложением.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr>
+    </table>
+    <p class="note">1 — совсем не согласен(на); 5 — полностью согласен(на).</p>
+    <section class="oral">
+      <p><b>Записывает ведущий. Что было самым непонятным?</b></p><div class="ln"></div><div class="ln"></div>
+      <p class="q2"><b>Нажал(а) бы ты «Хочу» по-настоящему? Почему?</b></p><div class="ln"></div><div class="ln"></div>
+    </section>
+  </main>
+  <footer class="foot"><span>«40 есік» · Enigma №488 · тест-раунд, 14.12.2026</span><span>4 / 6</span></footer>
+</div>
+
+<div class="page" lang="kk">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>SUS сауалнамасы</b><br>Әр тестерге біреу</div>
+  </header>
+  <main class="body">
+    <div>
+      <h1>Тесттен кейінгі сауалнама</h1>
+      <p class="lead">Әр жолда бір ұяшықты белгіле: тұжырыммен қаншалықты келісесің. Дұрыс жауап жоқ, сауалнама атсыз.</p>
+      <p class="who">Оқушы №<span class="b1"></span> · раунд <span class="b1"></span> · күні <span class="b1"></span></p>
+    </div>
+    <table class="sus">
+      <tr><th></th><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+      <tr><td class="sn">1</td><td>Бұл қосымшаны жиі қолданғым келеді деп ойлаймын.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">2</td><td>Қосымша маған артық күрделі болып көрінді.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">3</td><td>Қосымшаны қолдану оңай болды.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">4</td><td>Бұл қосымшаны қолдану үшін маған білетін адамның көмегі керек болар еді.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">5</td><td>Қосымшаның әр бөлігі бір-бірімен жақсы үйлескен.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">6</td><td>Қосымшада бір-біріне сәйкес келмейтін нәрселер тым көп.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">7</td><td>Адамдардың көбі бұл қосымшаны өте тез меңгеріп алады деп ойлаймын.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">8</td><td>Қосымшаны қолдану өте ыңғайсыз болды.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">9</td><td>Қосымшаны қолданғанда өзімді сенімді сездім.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr><tr><td class="sn">10</td><td>Қосымшаны қолдана бастау үшін маған көп нәрсені үйренуге тура келді.</td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td><td class="sq"><i></i></td></tr>
+    </table>
+    <p class="note">1 — мүлдем келіспеймін; 5 — толық келісемін.</p>
+    <section class="oral">
+      <p><b>Жүргізуші жазады. Ең түсініксіз не болды?</b></p><div class="ln"></div><div class="ln"></div>
+      <p class="q2"><b>«Қалаймын» батырмасын шынымен басар ма едің? Неге?</b></p><div class="ln"></div><div class="ln"></div>
+    </section>
+  </main>
+  <footer class="foot"><span>«40 есік» · Enigma №488 · тест-раунд, 14.12.2026</span><span>5 / 6</span></footer>
+</div>
+
+<div class="page" lang="ru">
+  <header class="top">
+    <img src="../../app/icon.svg" alt="">
+    <div class="brand">«40 есік»</div>
+    <div class="doc"><b>Интервью</b><br>Шаблон раздела 11</div>
+  </header>
+  <main class="body">
+    <div>
+      <h1>Журнал интервью</h1>
+      <p class="lead">По шаблону раздела 11 кейса. Без имён: у несовершеннолетних — возраст и роль («ученик 11 класса, 17 лет»). Нужны 3+ интервью, 2+ дословные цитаты, одна опровергнутая гипотеза и разговор с учителем.</p>
+      <p class="hyp"><b>H1</b> не знают профессий родителей одноклассников · <b>H2</b> хотят поговорить со взрослым · <b>H3</b> удобно попросить самому · <b>H4</b> родители дадут 15 минут · <b>H5</b> назовут точную зарплату · <b>H6</b> у учителя есть время · <b>H7</b> голосовое подходит · <b>H8</b> родители вернулись в Актобе · <b>H9</b> недооценивают работу рядом</p>
+    </div>
+    <div class="iv">
+      <p class="th">№<span class="b1"></span> дата<span class="b1"></span> кто: возраст и роль<span class="b2"></span> как: <i class="bx"></i>лично <i class="bx"></i>звонок <i class="bx"></i>чат</p>
+      <p class="lab">Главное — дословно, в кавычках</p><div class="ln"></div><div class="ln"></div><div class="ln"></div>
+      <p class="lab">Какие гипотезы проверили (H1–H9) и что узнали: подтвердилась / опровергнута</p><div class="ln"></div>
+      <p class="lab">Что изменить в продукте после этого разговора</p><div class="ln"></div>
+    </div>
+    <div class="iv">
+      <p class="th">№<span class="b1"></span> дата<span class="b1"></span> кто: возраст и роль<span class="b2"></span> как: <i class="bx"></i>лично <i class="bx"></i>звонок <i class="bx"></i>чат</p>
+      <p class="lab">Главное — дословно, в кавычках</p><div class="ln"></div><div class="ln"></div><div class="ln"></div>
+      <p class="lab">Какие гипотезы проверили (H1–H9) и что узнали: подтвердилась / опровергнута</p><div class="ln"></div>
+      <p class="lab">Что изменить в продукте после этого разговора</p><div class="ln"></div>
+    </div>
+    <div class="iv">
+      <p class="th">№<span class="b1"></span> дата<span class="b1"></span> кто: возраст и роль<span class="b2"></span> как: <i class="bx"></i>лично <i class="bx"></i>звонок <i class="bx"></i>чат</p>
+      <p class="lab">Главное — дословно, в кавычках</p><div class="ln"></div><div class="ln"></div><div class="ln"></div>
+      <p class="lab">Какие гипотезы проверили (H1–H9) и что узнали: подтвердилась / опровергнута</p><div class="ln"></div>
+      <p class="lab">Что изменить в продукте после этого разговора</p><div class="ln"></div>
+    </div>
+  </main>
+  <footer class="foot"><span>«40 есік» · Enigma №488 · тест-раунд, 14.12.2026</span><span>6 / 6</span></footer>
+</div>
+
+</body>
+</html>

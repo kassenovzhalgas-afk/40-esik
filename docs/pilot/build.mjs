@@ -10,8 +10,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const SRC = join(here, 'curator-memo.html');
-const OUT = join(here, 'curator-memo.pdf');
+const NAME = process.argv[2] || 'curator-memo'; // node docs/pilot/build.mjs test-kit — комплект тест-раунда
+const SRC = join(here, `${NAME}.html`);
+const OUT = join(here, `${NAME}.pdf`);
 const CHROME = process.env.CHROME || {
   darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
