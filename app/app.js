@@ -56,7 +56,7 @@ function localInput(ms) {
 const COLORS = {
   mining: '#b5562e', industry: '#2f6db5', energy: '#a87400', construction: '#cc4f2b', transport: '#1b7f9f', it: '#6550d6',
   finance: '#2a8553', health: '#d1405d', education: '#16877c', state: '#3f5fa8', professional: '#8a57c2', trade: '#c06a16',
-  service: '#bf4479', agro: '#55902a', creative: '#cc4a8a', business: '#5b6472',
+  service: '#bf4479', agro: '#55902a', creative: '#cc4a8a', business: '#7a5c48',
 };
 const color = (id) => COLORS[id] || COLORS.business;
 function soft(hex, k = 0.86) {
@@ -111,7 +111,7 @@ const ava = (seed, sphereId, cls = '') => `<span class="ava${cls ? ` ${cls}` : '
 const ic = (id, cls = '') => `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const mi = (id, cls = '') => `<span class="mi${cls ? ` ${cls}` : ''}">${ic(id)}</span>`;
 const note = (icon, text, kind = '') => `<p class="note${kind ? ` ${kind}` : ''}">${ic(icon)}<span>${esc(text)}</span></p>`;
-const empty = (icon, title, body = '', actions = '') => `<div class="empty">${mi(icon, 'xl')}<h3>${esc(title)}</h3>${body ? `<p>${esc(body)}</p>` : ''}${actions}</div>`;
+const empty = (icon, title, body = '', actions = '', cls = '') => `<div class="empty${cls ? ` ${cls}` : ''}">${mi(icon, 'xl')}<h3>${esc(title)}</h3>${body ? `<p>${esc(body)}</p>` : ''}${actions}</div>`;
 const stBadge = (s) => `<span class="badge st-${s}">${esc(t(`st_${s}`))}</span>`;
 const kt = (v) => t('k_tenge', { n: Math.round(v / 1000).toLocaleString('ru-RU') });
 // места в группе: встреча собирается, когда запросов трое
@@ -239,7 +239,7 @@ function errBox(code) {
 // шторка снизу (на широком экране — окно по центру)
 function sheet(html, c) {
   const root = $('#sheet');
-  root.innerHTML = `<div class="overlay" data-a="close_sheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" style="${c}">${html}</div>`;
+  root.innerHTML = `<div class="overlay" data-a="close_sheet"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1" style="${c}">${html}</div>`;
   document.body.classList.add('locked');
   void root.offsetWidth; // чтобы сработал переход
   root.classList.add('open');
@@ -287,7 +287,7 @@ async function home() {
       <a class="btn glass wide" href="#/demo/student">${ic('eye')}${t('demo_jury')}</a>
     </div>
   </div></section>`;
-  view(`
+  view(`<div class="home-b">
     <h2 class="h-sec">${t('how_title')}</h2>
     <ol class="steps3">
       <li>${mi('door')}<b>${t('how1')}</b><span>${t('how1_sub')}</span></li>
@@ -298,7 +298,7 @@ async function home() {
       ${menuRow(href('me'), 'ticket', t('my_requests'))}
       ${menuRow(href('city'), 'city', t('city_map'), t('city_map_sub'))}
       ${menuRow(href('new'), 'board', t('teacher_new'), t('teacher_new_sub'))}
-    </nav>
+    </nav></div>
     ${saved.length ? `<h2 class="h-sec">${t('saved_here')}</h2><nav class="menu">${saved.map((s) => (s.kind === 'teacher'
       ? menuRow(`#/t/${esc(s.token)}`, 'board', t('saved_teacher', { cls: s.cls }))
       : menuRow(`#/e/${esc(s.token)}`, 'door', t('saved_parent', { n: s.n, cls: s.cls })))).join('')}</nav>` : ''}
@@ -387,7 +387,7 @@ function guessQuiz() {
     <p class="eyebrow">${t('guess_eyebrow')}</p><h1>${t('guess_title')}</h1>
     <p class="stage-sub">${esc(t('guess_lead', { n: N }))}</p></div></section>`;
   view(`<form class="card guess" data-a="guess_send" novalidate>
-      ${GQ.map((q, i) => `<fieldset class="gq"><legend><span class="gnum">${i + 1}</span><span>${t(`guess_q_${q}`)}</span></legend>
+      ${GQ.map((q, i) => `<fieldset class="gq"><legend><span class="gnum">${i + 1}</span><span class="gq-t">${t(`guess_q_${q}`)}</span></legend>
         <div class="gpeople" aria-hidden="true">${people(start, N)}</div>
         <div class="grange"><input type="range" name="${q}" min="0" max="${N}" step="1" value="${start}" data-input="guess_move" aria-label="${esc(t(`q_${q}`))}">
           <output>${esc(t('of_n', { x: start, n: N }))}</output></div>
@@ -450,19 +450,20 @@ function renderMap(still = false) {
   const chip = (kind) => `<button class="chip${S.filter.kind === kind ? ' on' : ''}" data-a="filter" data-kind="${kind}">${t(`filter_${kind}`)}</button>`;
   const stage = `<section class="stage map"><div class="stage-in">
     ${c ? `<p class="eyebrow">${esc(schoolName(c.school))}</p><h1>${esc(t('class_title', { grade: c.grade, letter: c.letter }))}</h1>
-      <div class="strip" aria-hidden="true">${strip(mine)}</div><p class="stage-sub">${esc(t('doors_open', { n: mine }))}</p>
-      ${guessReady() ? `<button class="linkbtn gagain" data-a="guess_again">${ic('eye')}${t(gs && !gs.skipped ? 'guess_mine' : 'guess_title')}</button>` : ''}`
+      <div class="strip" aria-hidden="true">${strip(mine)}</div>
+      <div class="mapmeta"><p class="stage-sub">${esc(t('doors_open', { n: mine }))}</p>
+      ${guessReady() ? `<button class="linkbtn gagain" data-a="guess_again">${ic('eye')}${t(gs && !gs.skipped ? 'guess_mine' : 'guess_title')}</button>` : ''}</div>`
     : `<p class="eyebrow">${t('city_aktobe')}</p><h1>${t('city_title')}</h1><p class="stage-sub">${t('city_hint')}</p>`}
   </div></section>`;
   view(`
     ${cachedAt ? note('wifioff', t('offline_map', { time: when(new Date(cachedAt).toISOString()) }), 'warn') : ''}
-    <div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
+    ${all.length ? `<div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
       <label class="chip sel${S.filter.sphere ? ' on' : ''}">${ic('filter')}<select data-change="sphere_filter" aria-label="${esc(t('all_spheres'))}">
         <option value="">${t('all_spheres')}</option>
         ${L.SPHERES.filter((s) => used.has(s.id)).map((s) => `<option value="${s.id}"${S.filter.sphere === s.id ? ' selected' : ''}>${esc(name(s))}</option>`).join('')}
-      </select></label></div>
+      </select></label></div>` : ''}
     ${all.length ? (cards.length ? `<div class="doors${still ? ' still' : ''}">${cards.map(door).join('')}</div>` : empty('filter', t('no_cards_filter')))
-      : empty('door', t('no_cards'))}
+      : empty('door', t('no_cards_title'), t('no_cards'))}
     ${!c ? `<a class="btn ghost wide" href="${href('')}">${ic('key')}${t('home_code')}</a>` : ''}
     ${c && !S.demo ? `<a class="fab" href="${href('me')}">${ic('ticket')}${t('my_requests')}</a>` : ''}`, { stage, wide: true });
   S.actions.filter = (el) => { S.filter.kind = el.dataset.kind; renderMap(true); };
@@ -519,11 +520,11 @@ function openSheet(k) {
   const tags = [k.returned ? ['back', t('returned')] : null, k.studied_away ? ['cap', t('studied_away')] : null].filter(Boolean);
   const renderOffers = () => offers.map((o) => offerRow(k, o, code)).join('');
   sheet(`
+    <button class="x" data-a="close_sheet" aria-label="${esc(t('close'))}">${ic('x')}</button>
     <div class="sheet-top">
-      <button class="x" data-a="close_sheet" aria-label="${esc(t('close'))}">${ic('x')}</button>
       ${ava(`${k.sphere}${k.number}`, k.sphere, 'sheet-door')}
       <p class="eyebrow">${k.scope === 'class' ? `${esc(t('card_n', { n: k.number }))} · ` : ''}${esc(sphere(k.sphere))}</p>
-      <h2>${esc(prof(k.profession))}</h2>
+      <h2 id="sheet-title">${esc(prof(k.profession))}</h2>
       ${tags.length ? `<div class="tags">${tags.map(([icon, x]) => `<span class="tag">${ic(icon)}${esc(x)}</span>`).join('')}</div>` : ''}
     </div>
     <div class="sheet-body">
@@ -613,9 +614,9 @@ function ticket(q) {
         <form class="codeform" data-a="code" data-m="${m.id}" novalidate>
           <label class="lbl" for="otp-${m.id}">${t('me_code')}</label>
           ${otp('code', 4, `otp-${m.id}`, true)}
+          ${q.attempts_left < 5 ? note('alert', t('me_attempts_left', { n: q.attempts_left }), 'err') : ''}
           <label class="check"><input type="checkbox" name="own"><span>${t('me_own_parent')}</span></label>
           <button class="btn gold wide">${ic('check')}${t('me_confirm')}</button>
-          ${q.attempts_left < 5 ? `<small class="muted">${esc(t('me_attempts_left', { n: q.attempts_left }))}</small>` : ''}
         </form>`;
     } else {
       body += `<div class="success${S.justConfirmed === m.id ? ' burst' : ''}">${mi('check', 'xl')}<b>${t('me_confirmed_ok')}</b>${q.own_parent ? `<small>${t('me_own_parent_note')}</small>` : ''}</div>`;
@@ -654,9 +655,12 @@ async function me() {
     ${r.requests.length ? r.requests.map(ticket).join('')
       : empty('ticket', t('me_empty_title'), t('me_empty'), `<a class="btn gold" href="${mapLink}">${ic('door')}${t('me_open_map')}</a>`)}
     ${path.length ? `<h2 class="h-sec">${ic('pin')}${t('my_path')}</h2>
-      <div class="mypath">${path.map((p) => `<div class="pathcard"><b>${esc(prof(p.profession))}</b>
+      <div class="mypath">${path.map((p) => {
+        const sp = byId(L.PROFESSIONS, p.profession)?.s || 'business';
+        return `<div class="pathcard" style="${paint(sp)}"><span class="cdot">${ic(`s-${sp}`)}</span><div><b>${esc(prof(p.profession))}</b>
         <span class="stars-ro" role="img" aria-label="${p.interest}/5">${[1, 2, 3, 4, 5].map((v) => ic('star', v <= p.interest ? 'on' : '')).join('')}</span>
-        <div class="tags">${p.surprise !== 'nothing' ? `<span class="tag">${esc(t(`s_${p.surprise}`))}</span>` : ''}<span class="tag">${esc(t(`n_${p.next}`))}</span></div></div>`).join('')}</div>
+        <div class="tags">${p.surprise !== 'nothing' ? `<span class="tag">${esc(t(`s_${p.surprise}`))}</span>` : ''}<span class="tag">${esc(t(`n_${p.next}`))}</span></div></div></div>`;
+      }).join('')}</div>
       <p class="privacy">${ic('lock')}${t('my_path_hint')}</p>` : ''}`);
   S.justConfirmed = null;
   S.actions.code = async (f) => {
@@ -666,7 +670,8 @@ async function me() {
     if (res.error) {
       const msg = res.error === 'wrong_code' ? t('me_attempts_left', { n: res.left }) : res.error === 'locked' ? t('me_locked')
         : res.error === 'expired' ? t('me_expired') : res.error === 'not_started' ? t('me_not_started') : terr(res.error);
-      toast(msg);
+      // неверный код и конец попыток видны плашкой под полями после перерисовки — без второго сообщения
+      if (!['wrong_code', 'locked'].includes(res.error)) toast(msg);
       if (res.error !== 'not_started') me();
       else { f.code.value = ''; paintOtp(f.code); }
       return;
@@ -875,7 +880,7 @@ async function psych(token) {
   const d = await call('psych_view', { p_token: token });
   if (d.error) return view(errBox(d.error));
   view(`<header class="page-h"><p class="eyebrow">${esc(clsName(d.class))}</p><h1>${t('psych_title')}</h1><p class="sub">${t('psych_hint')}</p></header>
-    ${d.complaints.length ? complaintsList(d.complaints) : empty('shield', t('t_no_complaints'))}`);
+    ${d.complaints.length ? complaintsList(d.complaints) : empty('shield', t('t_no_complaints'), t('psych_empty'), '', 'ok')}`);
   const run = async (fn, args) => { const r = await call(fn, args); if (r.error) toast(terr(r.error)); psych(token); };
   S.actions.resolve = (el) => run('resolve_complaint', { p_token: token, p_complaint_id: el.dataset.id });
   S.actions.c_hide = (el) => run('psych_card', { p_token: token, p_card_id: el.dataset.id, p_action: el.dataset.hidden === '1' ? 'unhide' : 'hide' });
