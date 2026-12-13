@@ -25,6 +25,13 @@ async function script(api) {
     cards.push(k);
   }
   const devs = ['a', 'b', 'c', 'd'].map((x) => `${x}${x}${x}${x}${x}${x}${x}${x}-0000-4000-8000-000000000000`);
+  // «Угадай свой класс»: у класса А 4 карточки — мало; пятая открывает вопрос
+  await call('log_guess', { p_code: A.code, p_device: devs[0], p_guesses: { city: 1, no_uni: 0, returned: 0 } });
+  const k5 = await call('create_card', { p_parent_token: A.parent_token, p_card: { ...CARD, edu: 'college', institution: null, returned: true, income: 'i2' }, p_consent: true });
+  await call('teacher_card', { p_token: A.teacher_token, p_card_id: k5.card_id, p_action: 'approve' });
+  await call('log_guess', { p_code: A.code, p_device: devs[0], p_guesses: { city: 2, no_uni: 1, returned: 0 } });
+  await call('log_guess', { p_code: A.code, p_device: devs[1], p_guesses: { city: 5, no_uni: 1, returned: 1 } });
+  await call('log_guess', { p_code: A.code, p_device: devs[0], p_guesses: { city: 4, no_uni: 4, returned: 4 } });
   for (const d of devs.slice(0, 3)) await call('request_meeting', { p_code: A.code, p_device: d, p_card_id: cards[0].card_id, p_format: 'talk' });
   await call('request_meeting', { p_code: B.code, p_device: devs[3], p_card_id: cards[1].card_id, p_format: 'visit' });
   await call('parent_view', { p_edit_token: cards[0].edit_token });
@@ -63,5 +70,7 @@ test('parity: демо-движок и база отвечают одинако�
     const last = (arr, fn) => arr.filter(([f]) => f === fn).map(([, r]) => r);
     assert.deepEqual(last(b, 'teacher_dashboard')[0].metric.confirmed, last(a, 'teacher_dashboard')[0].metric.confirmed);
     assert.deepEqual(last(b, 'class_map')[0].summaries, last(a, 'class_map')[0].summaries);
+    assert.deepEqual(last(b, 'teacher_dashboard')[0].metric.guess, last(a, 'teacher_dashboard')[0].metric.guess);
+    assert.deepEqual(last(b, 'log_guess'), last(a, 'log_guess'));
   } finally { await sql.close(); }
 });

@@ -44,6 +44,7 @@ export async function makeSqlApi() {
       shift('confirmations', ['created_at']),
       shift('reflections', ['created_at']),
       shift('complaints', ['created_at']),
+      shift('guesses', ['created_at']),
     ].join('\n'));
   }
 

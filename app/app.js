@@ -301,7 +301,89 @@ async function classMap(code, still = false) {
   if (data.error) return view(errBox(data.error));
   if (code && !S.demo) store.set('my_code', code.toUpperCase());
   S.map = { ...data, code, cachedAt };
+  if (!still && guessReady() && !store.get(guessKey())) return guessQuiz();
   renderMap(still);
+}
+
+// ───────── «Угадай свой класс» ─────────
+// До первого открытия карты ученик угадывает, сколько родителей его класса работают в самом Актобе,
+// пришли без вуза и вернулись. Потом видит правду. Догадка анонимна; учитель видит итог класса.
+
+const GQ = ['city', 'no_uni', 'returned'];
+const classCards = () => (S.map?.cards || []).filter((k) => k.scope === 'class');
+const guessReady = () => Boolean(S.map?.class && S.map.code) && classCards().length >= 5;
+const guessKey = () => key(`guess:${S.map.code}`);
+const pctOf = (x, total) => (total ? ((100 * x) / total).toFixed(1) : 0);
+function truthOf(cards) {
+  return {
+    city: cards.filter((k) => k.work_place === 'city').length,
+    no_uni: cards.filter((k) => ['school', 'courses', 'college'].includes(k.edu)).length,
+    returned: cards.filter((k) => k.returned).length,
+  };
+}
+const people = (v, total) => Array.from({ length: total }, (_, i) => `<i style="--k:${i}"${i < v ? ' class="on"' : ''}>${ic('user')}</i>`).join('');
+const twoBars = (labelA, a, labelB, b, total, fmt) => `
+  <div class="brow"><span>${esc(labelA)}</span><b>${esc(fmt(a))}</b><div class="bar"><i style="width:${pctOf(a, total)}%"></i></div></div>
+  <div class="brow home"><span>${esc(labelB)}</span><b>${esc(fmt(b))}</b><div class="bar"><i style="width:${pctOf(b, total)}%"></i></div></div>`;
+
+function guessQuiz() {
+  const N = classCards().length;
+  const start = Math.round(N / 2);
+  const stage = `<section class="stage map"><div class="stage-in">
+    <p class="eyebrow">${t('guess_eyebrow')}</p><h1>${t('guess_title')}</h1>
+    <p class="stage-sub">${esc(t('guess_lead', { n: N }))}</p></div></section>`;
+  view(`<form class="card guess" data-a="guess_send" novalidate>
+      ${GQ.map((q, i) => `<fieldset class="gq"><legend><span class="gnum">${i + 1}</span><span>${t(`guess_q_${q}`)}</span></legend>
+        <div class="gpeople" aria-hidden="true">${people(start, N)}</div>
+        <div class="grange"><input type="range" name="${q}" min="0" max="${N}" step="1" value="${start}" data-input="guess_move" aria-label="${esc(t(`q_${q}`))}">
+          <output>${esc(t('of_n', { x: start, n: N }))}</output></div>
+      </fieldset>`).join('')}
+      <button class="btn gold wide">${ic('eye')}${t('guess_go')}</button>
+      <p class="gpriv">${ic('shield')}<span>${t('guess_private')}</span></p>
+    </form>
+    <button class="linkbtn gskip" data-a="guess_skip">${t('guess_skip')}${ic('arrow')}</button>`, { stage });
+  S.actions.guess_move = (el) => {
+    const v = Number(el.value);
+    const fs = el.closest('.gq');
+    fs.querySelectorAll('.gpeople i').forEach((x, i) => x.classList.toggle('on', i < v));
+    fs.querySelector('output').textContent = t('of_n', { x: v, n: N });
+  };
+  S.actions.guess_skip = () => { store.set(guessKey(), { skipped: true }); renderMap(); window.scrollTo(0, 0); };
+  S.actions.guess_send = async (f) => {
+    const g = Object.fromEntries(GQ.map((q) => [q, Number(f.elements.namedItem(q).value)]));
+    // правду считает база; без сети или на старой базе — по карте класса, она та же
+    let res = { g, truth: truthOf(classCards()), n: N, offline: false };
+    try {
+      const r = await call('log_guess', { p_code: S.map.code, p_device: device(), p_guesses: g });
+      if (r.ok) res = { ...res, truth: r.truth, n: r.n };
+    } catch (e) {
+      if (e instanceof OfflineError) res.offline = true; else console.warn(e);
+    }
+    store.set(guessKey(), res);
+    guessReveal(res);
+  };
+}
+
+function guessReveal(res) {
+  const { g, truth, n: N } = res;
+  const exact = GQ.filter((q) => g[q] === truth[q]).length;
+  const of = (x) => t('of_n', { x, n: N });
+  const row = (q) => {
+    const d = truth[q] - g[q];
+    return `<div class="gr"><b class="gr-q">${t(`q_${q}`)}</b>
+      <div class="gpeople real" aria-hidden="true">${people(truth[q], N)}</div>
+      ${twoBars(t('guess_you'), g[q], t('guess_real'), truth[q], N, of)}
+      <p class="gdiff${d === 0 ? ' ok' : ''}">${d === 0 ? ic('check') : ''}${esc(d === 0 ? t('guess_exact') : t(d > 0 ? 'guess_more' : 'guess_less', { n: Math.abs(d) }))}</p></div>`;
+  };
+  const stage = `<section class="stage map"><div class="stage-in">
+    <p class="eyebrow">${t('guess_reveal_eyebrow')}</p><h1>${t('guess_reveal_title')}</h1>
+    <p class="stage-sub">${esc(t('guess_score', { n: exact }))}</p></div></section>`;
+  view(`${res.offline ? note('wifioff', t('guess_offline'), 'warn') : ''}
+    <section class="card guess-r">${GQ.map(row).join('')}</section>
+    <p class="gpunch">${t('guess_punch')}</p>
+    <button class="btn gold wide" data-a="guess_open">${ic('door')}${t('guess_open')}</button>`, { stage });
+  window.scrollTo(0, 0); // экран сменился без смены адреса
+  S.actions.guess_open = () => { renderMap(); window.scrollTo(0, 0); };
 }
 
 function renderMap(still = false) {
@@ -310,10 +392,12 @@ function renderMap(still = false) {
   const cards = all.filter(passes);
   const used = new Set(all.map((k) => k.sphere));
   const mine = all.filter((k) => k.scope === 'class').length;
+  const gs = guessReady() ? store.get(guessKey()) : null;
   const chip = (kind) => `<button class="chip${S.filter.kind === kind ? ' on' : ''}" data-a="filter" data-kind="${kind}">${t(`filter_${kind}`)}</button>`;
   const stage = `<section class="stage map"><div class="stage-in">
     ${c ? `<p class="eyebrow">${esc(schoolName(c.school))}</p><h1>${esc(t('class_title', { grade: c.grade, letter: c.letter }))}</h1>
-      <div class="strip" aria-hidden="true">${strip(mine)}</div><p class="stage-sub">${esc(t('doors_open', { n: mine }))}</p>`
+      <div class="strip" aria-hidden="true">${strip(mine)}</div><p class="stage-sub">${esc(t('doors_open', { n: mine }))}</p>
+      ${guessReady() ? `<button class="linkbtn gagain" data-a="guess_again">${ic('eye')}${t(gs && !gs.skipped ? 'guess_mine' : 'guess_title')}</button>` : ''}`
     : `<p class="eyebrow">${t('city_aktobe')}</p><h1>${t('city_title')}</h1><p class="stage-sub">${t('city_hint')}</p>`}
   </div></section>`;
   view(`
@@ -330,6 +414,7 @@ function renderMap(still = false) {
   S.actions.filter = (el) => { S.filter.kind = el.dataset.kind; renderMap(true); };
   S.actions.sphere_filter = (el) => { S.filter.sphere = el.value; renderMap(true); };
   S.actions.open_card = (el) => openSheet(byId(all, el.dataset.id));
+  S.actions.guess_again = () => { if (gs && !gs.skipped) guessReveal(gs); else { guessQuiz(); window.scrollTo(0, 0); } };
 }
 
 // «Остаться или уехать — в цифрах»: зарплата отрасли и аренда в Актобе, Астане и Алматы
@@ -349,6 +434,11 @@ function numbersBlock(sphereId) {
       ${bars([[t('city_aktobe_region'), w.aktobe, 1], [t('city_astana'), w.astana], [t('city_almaty'), w.almaty]])}` : ''}
     ${RENT ? `<p class="nlabel">${t('numbers_rent')}</p>
       ${bars([[t('city_aktobe'), RENT.aktobe, 1], [t('city_astana'), RENT.astana], [t('city_almaty'), RENT.almaty]])}` : ''}
+    ${w && RENT ? `<p class="nlabel">${t('numbers_share')}</p>
+      ${[[t('city_aktobe'), RENT.aktobe / w.aktobe, 1], [t('city_astana'), RENT.astana / w.astana], [t('city_almaty'), RENT.almaty / w.almaty]]
+        .map(([label, sh, home]) => `<div class="brow rshare${home ? ' home' : ''}"><span>${esc(label)}</span><b>${esc(t('pct', { p: Math.round(100 * sh) }))}</b>
+          <div class="bar"><i style="width:${Math.min(100, 100 * sh).toFixed(1)}%"></i></div></div>`).join('')}
+      <p class="src">${t('numbers_share_note')}</p>` : ''}
     ${s ? `<p class="nparents">${ic('users')}<span>${esc(t('numbers_parents', { n: s.n, median: incomeName(s.median), min: incomeName(s.min), max: incomeName(s.max) }))}</span></p>` : ''}
     ${srcs ? `<p class="src">${esc(t('numbers_src', { src: srcs }))}</p>` : ''}
   </section>`;
@@ -642,6 +732,7 @@ async function teacher(token) {
       </div>
       <details class="mhelp"><summary>${ic('help')}${t('t_metric_how')}</summary><p>${t('t_metric_help')}</p></details>
     </section>
+    ${guessPanel(m.guess)}
 
     <h2 class="h-sec">${t('t_todo')}${todo ? `<span class="count">${todo}</span>` : ''}</h2>
     ${todo ? '' : `<div class="allgood">${ic('checkc')}<span>${t('t_todo_none')}</span></div>`}
@@ -697,6 +788,21 @@ async function teacher(token) {
     store.set(key(`tlinks:${token}`), { ...links, [el.dataset.kind]: r.token });
     again();
   };
+}
+
+// итог «Угадай свой класс» для учителя: средние доли «думали» и «на деле», без имён
+function guessPanel(gs) {
+  if (!gs) return ''; // база без «Угадай свой класс» или старый снимок метрики
+  const pc = (x) => t('pct', { p: x });
+  return `<section class="card guess-t"><h3>${ic('eye')}${t('t_guess_title')}</h3>
+    ${gs.devices ? `<p class="muted">${esc(t('t_guess_n', { n: gs.devices }))}</p>
+      ${GQ.filter((q) => gs.q[q]).map((q) => {
+        const x = gs.q[q];
+        return `<div class="gr"><b class="gr-q">${t(`q_${q}`)}</b>${twoBars(t('t_guess_thought'), Number(x.guess), t('guess_real'), Number(x.truth), 100, pc)}
+          <p class="gdiff">${esc(t('t_guess_split', { u: x.under, e: x.exact, o: x.over }))}</p></div>`;
+      }).join('')}` : `<p class="muted">${t('t_guess_none')}</p>`}
+    <details class="mhelp"><summary>${ic('help')}${t('t_metric_how')}</summary><p>${t('t_guess_help')}</p></details>
+  </section>`;
 }
 
 function complaintsList(list) {
@@ -909,12 +1015,21 @@ async function hall(code) {
     let d;
     try { d = await call('class_map', { p_code: code, p_device: null }); } catch { return; }
     if (d.error) { view(errBox(d.error)); return; }
-    const sig = JSON.stringify(d.cards);
+    const sig = JSON.stringify([d.cards, d.guess]);
     if (sig === last) return; // перерисовываем только новое, иначе анимация дверей мигает каждые 5 секунд
     last = sig;
     S.map = { ...d, code };
+    const own = d.class ? d.cards.filter((k) => k.scope === 'class') : d.cards;
+    const tr = truthOf(own);
+    const gq = d.guess?.q || {};
+    // крупно — что на самом деле в классе; ниже, если ответили 3+ учеников, — что они думали
+    const facts = own.length ? `<div class="hall-facts">${GQ.map((q) => `<div class="hf">
+        <b>${tr[q]}<small> / ${own.length}</small></b><span>${t(`q_${q}`)}</span>
+        ${gq[q] ? `<em>${esc(t('t_guess_row', { g: gq[q].guess, r: gq[q].truth }))}</em>` : ''}</div>`).join('')}</div>
+      <p class="hall-sub">${esc(t('hall_facts', { n: own.length }))}${d.guess ? ` · ${esc(t('t_guess_n', { n: d.guess.devices }))}` : ''}</p>` : '';
     view(`<div class="hall"><p class="eyebrow">${d.class ? esc(clsName(d.class)) : ''}</p><h1>${t('hall_title')}</h1>
       <p class="hall-n">${esc(t('hall_count', { n: d.cards.length }))}</p>
+      ${facts}
       <div class="doors big">${d.cards.map(door).join('')}</div></div>`, { wide: true, dark: true });
   };
   await tick();
@@ -996,7 +1111,7 @@ document.addEventListener('click', (e) => {
       S.demoApi = await resetDemo(lang());
       store.set('demo:path', []);
       store.set('demo:device', null);
-      Object.keys(localStorage).filter((k) => k.startsWith('demo:map:') || k.startsWith('demo:tlinks:')).forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => k.startsWith('demo:map:') || k.startsWith('demo:tlinks:') || k.startsWith('demo:guess:')).forEach((k) => localStorage.removeItem(k));
       toast(t('demo_reset_done'));
       if (location.hash === '#/demo/student') route(); else location.hash = '#/demo/student';
     });
@@ -1025,6 +1140,8 @@ document.addEventListener('change', (e) => {
 // клетки кода: только цифры (или буквы и цифры для кода класса), заглавными
 document.addEventListener('input', (e) => {
   const el = e.target;
+  const live = el.closest?.('[data-input]');
+  if (live) { S.actions[live.dataset.input]?.(live, e); return; }
   if (!el.matches || !el.matches('.otp input')) return;
   const v = el.value.toUpperCase().replace(el.inputMode === 'numeric' ? /\D/g : /[^A-Z0-9]/g, '').slice(0, el.maxLength);
   if (v !== el.value) el.value = v;

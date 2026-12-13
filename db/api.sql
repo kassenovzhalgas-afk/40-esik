@@ -126,6 +126,25 @@ language sql stable set search_path = '' as $$
   ) s
 $$;
 
+-- «Угадай свой класс»: насколько ученики ошиблись, по каждому вопросу. gap — средняя ошибка в процентных
+-- пунктах от числа карточек (минус — недооценили), guess и truth — средние доли в процентах.
+-- Округление — до целого, половина от нуля (как round в Postgres).
+create or replace function private.guess_stats(p_class uuid) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object(
+    'devices', (select count(distinct device) from public.guesses where class_id = p_class),
+    'q', coalesce((select jsonb_object_agg(question, s) from (
+       select g.question, jsonb_build_object(
+                'n', count(*),
+                'under', count(*) filter (where g.guess < g.truth),
+                'exact', count(*) filter (where g.guess = g.truth),
+                'over', count(*) filter (where g.guess > g.truth),
+                'gap', round(avg((g.guess - g.truth) * 100.0 / g.n)),
+                'guess', round(avg(g.guess * 100.0 / g.n)),
+                'truth', round(avg(g.truth * 100.0 / g.n))) as s
+       from public.guesses g where g.class_id = p_class group by g.question) x), '{}'::jsonb))
+$$;
+
 -- метрика класса: ученики с подтверждённым действием по своему запросу за 14 дней с создания класса.
 -- Засчитывается код встречи, введённый с телефона, который сам запросил эту встречу; «мой родитель» не идёт;
 -- на встречу засчитывается не больше подтверждений, чем учеников пришло по отметке учителя.
@@ -168,6 +187,7 @@ language sql stable set search_path = '' as $$
     'next', coalesce((select jsonb_object_agg(next, n) from
                   (select next, count(*) as n from refl group by next) s), '{}'::jsonb),
     'day', (select floor(extract(epoch from now() - created_at) / 86400)::int from c),
+    'guess', private.guess_stats(p_class),
     'final', false
   )
 $$;
@@ -180,6 +200,7 @@ language sql volatile set search_path = '' as $$
   delete from public.meetings where created_at < now() - interval '60 days';
   delete from public.requests where created_at < now() - interval '60 days';
   delete from public.complaints where resolved and created_at < now() - interval '60 days';
+  delete from public.guesses where created_at < now() - interval '60 days';
 $$;
 
 create or replace function private.card_json(k public.cards) returns jsonb
@@ -580,8 +601,54 @@ begin
              order by (k.class_id = c.id) desc nulls last, k.number, k.id)
       from public.cards k join public.classes kc on kc.id = k.class_id
       where k.approved and not k.hidden and private.visible(k, kc, c)), '[]'::jsonb),
-    'summaries', private.summaries(c.school_key)
+    'summaries', private.summaries(c.school_key),
+    -- итог «Угадай свой класс» для экрана зала: только когда ответили 3+ телефона, чтобы не выдать ответ одного
+    'guess', case when c.id is null then null
+                  else (select case when (gs ->> 'devices')::int >= 3 then gs end
+                          from (select private.guess_stats(c.id) as gs) x) end
   );
+end $$;
+
+-- «Угадай свой класс»: до первого открытия карты ученик угадывает, сколько из N родителей класса
+-- работают в самом Актобе (city), пришли в профессию без вуза (no_uni) и учились в другом городе и вернулись (returned).
+-- Правду считает база по одобренным и не скрытым карточкам своего класса; спрашиваем, только если карточек 5+.
+-- В метрику идёт только первая попытка с телефона: повтор правду показывает, но не записывается.
+create or replace function public.log_guess(p_code text, p_device uuid, p_guesses jsonb)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  c public.classes;
+  v_n int;
+  v_truth jsonb;
+  v_first boolean;
+  q text;
+begin
+  if p_device is null then return jsonb_build_object('error', 'bad_device'); end if;
+  select * into c from public.classes where code = upper(btrim(coalesce(p_code, '')));
+  if not found then return jsonb_build_object('error', 'bad_code'); end if;
+  select count(*),
+         jsonb_build_object('city', count(*) filter (where k.work_place = 'city'),
+                            'no_uni', count(*) filter (where k.edu in ('school', 'courses', 'college')),
+                            'returned', count(*) filter (where k.returned))
+    into v_n, v_truth
+    from public.cards k where k.class_id = c.id and k.approved and not k.hidden;
+  if v_n < 5 then return jsonb_build_object('error', 'few_cards', 'n', v_n); end if;
+  if jsonb_typeof(p_guesses) is distinct from 'object' then return jsonb_build_object('error', 'bad_guess'); end if;
+  foreach q in array array['city', 'no_uni', 'returned'] loop
+    -- проверки по очереди, чтобы до приведения к int дошли только целые числа
+    if jsonb_typeof(p_guesses -> q) is distinct from 'number' then return jsonb_build_object('error', 'bad_guess'); end if;
+    if (p_guesses ->> q) !~ '^[0-9]{1,3}$' then return jsonb_build_object('error', 'bad_guess'); end if;
+    if (p_guesses ->> q)::int > v_n then return jsonb_build_object('error', 'bad_guess'); end if;
+  end loop;
+  v_first := not exists (select 1 from public.guesses where class_id = c.id and device = p_device);
+  if v_first then
+    if (select count(*) from public.guesses where class_id = c.id and created_at > now() - interval '1 day') >= 600 then
+      return jsonb_build_object('error', 'too_many');
+    end if;
+    insert into public.guesses (class_id, device, question, guess, truth, n)
+    select c.id, p_device, x, (p_guesses ->> x)::int, (v_truth ->> x)::int, v_n
+      from unnest(array['city', 'no_uni', 'returned']) x;
+  end if;
+  return jsonb_build_object('ok', true, 'n', v_n, 'truth', v_truth, 'first', v_first);
 end $$;
 
 -- запрос «Хочу поговорить»: только с кодом класса, с одного телефона — один запрос на карточку

@@ -113,6 +113,21 @@ create table if not exists public.complaints (
   created_at timestamptz not null default now()
 );
 
+-- «Угадай свой класс»: догадка ученика до того, как он открыл карту класса, и правда на тот момент.
+-- Без имён: класс, случайный номер телефона, вопрос и два числа. Это замер «невидимости» профессий рядом:
+-- насколько ученик ошибается в том, сколько родителей класса работают в Актобе, пришли без вуза и вернулись.
+create table if not exists public.guesses (
+  class_id   uuid not null references public.classes (id) on delete cascade,
+  device     uuid not null,
+  question   text not null check (question in ('city', 'no_uni', 'returned')),
+  guess      int  not null,
+  truth      int  not null,
+  n          int  not null check (n >= 5),               -- сколько карточек класса было видно; меньше 5 — не спрашиваем
+  created_at timestamptz not null default now(),
+  primary key (class_id, device, question),
+  check (guess between 0 and n and truth between 0 and n)
+);
+
 create index if not exists cards_class_idx      on public.cards (class_id);
 create index if not exists requests_card_idx    on public.requests (card_id);
 create index if not exists requests_meeting_idx on public.requests (meeting_id);
@@ -129,6 +144,7 @@ alter table public.code_attempts enable row level security;
 alter table public.confirmations enable row level security;
 alter table public.reflections   enable row level security;
 alter table public.complaints    enable row level security;
+alter table public.guesses       enable row level security;
 -- Справочник в схеме private наружу не выставлен, но RLS включаем и ему: Supabase помечает таблицы без RLS.
 alter table private.dict        enable row level security;
 

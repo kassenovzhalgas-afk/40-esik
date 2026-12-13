@@ -18,7 +18,7 @@ test('sql: публичный ключ не читает и не пишет та
     const c = await api.call('create_class', { p_school: 'Школа', p_grade: 11 });
     await api.call('create_card', { p_parent_token: c.parent_token, p_card: CARD, p_consent: true });
     const asAnon = (sql) => db.transaction(async (tx) => { await tx.exec('set local role anon'); return tx.query(sql); });
-    for (const t of ['classes', 'cards', 'meetings', 'requests', 'code_attempts', 'confirmations', 'reflections', 'complaints']) {
+    for (const t of ['classes', 'cards', 'meetings', 'requests', 'code_attempts', 'confirmations', 'reflections', 'complaints', 'guesses']) {
       await assert.rejects(asAnon(`select * from public.${t}`), /permission denied/, `select ${t}`);
     }
     await assert.rejects(asAnon(`insert into public.cards (class_id, number, sphere, profession, edu, work_place, offers, edit_hash)
@@ -44,7 +44,7 @@ test('sql: все публичные функции — SECURITY DEFINER с пу
     const tabs = (await api.db.query(`
       select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname = 'public' and c.relkind = 'r'`)).rows;
-    assert.equal(tabs.length, 8);
+    assert.equal(tabs.length, 9);
     for (const t of tabs) assert.equal(t.relrowsecurity, true, `RLS on ${t.relname}`);
   } finally { await api.close(); }
 });

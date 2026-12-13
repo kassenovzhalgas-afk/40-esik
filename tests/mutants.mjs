@@ -21,6 +21,14 @@ const MUTANTS = [
     'having count(*) >= 5', 'having count(*) >= 4'],
   ['6 попыток ввода кода вместо 5',
     'if coalesce(v_attempts, 0) >= 5 then', 'if coalesce(v_attempts, 0) >= 6 then'],
+  ['«Угадай свой класс» считает и неодобренные карточки',
+    'from public.cards k where k.class_id = c.id and k.approved and not k.hidden;',
+    'from public.cards k where k.class_id = c.id and not k.hidden;'],
+  ['повторная догадка с того же телефона тоже идёт в метрику',
+    'v_first := not exists (select 1 from public.guesses where class_id = c.id and device = p_device);',
+    'v_first := true;'],
+  ['экран зала показывает итог догадок уже при 2 ответивших',
+    "when (gs ->> 'devices')::int >= 3 then gs end", "when (gs ->> 'devices')::int >= 2 then gs end"],
 ];
 
 const dir = mkdtempSync(join(tmpdir(), '40esik-mutants-'));

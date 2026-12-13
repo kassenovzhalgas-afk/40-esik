@@ -33,9 +33,12 @@ const schoolKey = (s) => String(s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu
 const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const E = (error, extra = {}) => ({ error, ...extra });
 const count = (arr, f) => arr.reduce((n, x) => n + (f(x) ? 1 : 0), 0);
+// round в Postgres: половина — от нуля
+const rnd = (x) => { const y = Number(x.toFixed(9)); return Math.sign(y) * Math.round(Math.abs(y)); };
+const GUESS_Q = ['city', 'no_uni', 'returned'];
 
 export function emptyState() {
-  return { classes: [], cards: [], meetings: [], requests: [], attempts: [], confirmations: [], reflections: [], complaints: [] };
+  return { classes: [], cards: [], meetings: [], requests: [], attempts: [], confirmations: [], reflections: [], complaints: [], guesses: [] };
 }
 
 export class LocalApi {
@@ -60,6 +63,8 @@ export class LocalApi {
   // ───── служебное ─────
 
   label(c) { return { school: c.school, grade: c.grade, letter: c.letter, lang: c.lang }; }
+  // демо, сохранённое на телефоне до появления «Угадай свой класс», не знает этой таблицы
+  guesses() { if (!this.s.guesses) this.s.guesses = []; return this.s.guesses; }
   classBy(field, value) { return this.s.classes.find((c) => c[field] === value) || null; }
   card(id) { return this.s.cards.find((k) => k.id === id) || null; }
   classOf(k) { return this.s.classes.find((c) => c.id === k.class_id); }
@@ -175,8 +180,29 @@ export class LocalApi {
       surprise: tally('surprise'),
       next: tally('next'),
       day: Math.floor((this.now() - c.created_at) / D),
+      guess: this.guessStats(classId),
       final: false,
     };
+  }
+
+  // «Угадай свой класс»: средняя ошибка в п.п. (минус — недооценили) и средние доли; округление как round в Postgres
+  guessStats(classId) {
+    const rows = this.guesses().filter((g) => g.class_id === classId);
+    const q = {};
+    for (const name of [...new Set(rows.map((g) => g.question))].sort()) {
+      const r = rows.filter((g) => g.question === name);
+      const avg = (f) => rnd(r.reduce((a, g) => a + f(g), 0) / r.length);
+      q[name] = {
+        n: r.length,
+        under: count(r, (g) => g.guess < g.truth),
+        exact: count(r, (g) => g.guess === g.truth),
+        over: count(r, (g) => g.guess > g.truth),
+        gap: avg((g) => ((g.guess - g.truth) * 100) / g.n),
+        guess: avg((g) => (g.guess * 100) / g.n),
+        truth: avg((g) => (g.truth * 100) / g.n),
+      };
+    }
+    return { devices: new Set(rows.map((g) => g.device)).size, q };
   }
 
   cleanup() {
@@ -187,6 +213,7 @@ export class LocalApi {
     for (const m of this.s.meetings.filter((x) => x.created_at < now - 60 * D)) this.dropMeeting(m.id);
     this.s.requests = this.s.requests.filter((r) => !(r.created_at < now - 60 * D));
     this.s.complaints = this.s.complaints.filter((x) => !(x.resolved && x.created_at < now - 60 * D));
+    this.s.guesses = this.guesses().filter((g) => !(g.created_at < now - 60 * D));
   }
 
   dropMeeting(id) {
@@ -482,7 +509,38 @@ export class LocalApi {
           meeting: m ? { starts_at: iso(m.starts_at), place: m.place, format: m.format } : null,
         };
       });
-    return { class: c ? this.label(c) : null, cards, summaries: this.summaries(c ? c.school_key : null) };
+    const gs = c ? this.guessStats(c.id) : null;
+    return {
+      class: c ? this.label(c) : null, cards, summaries: this.summaries(c ? c.school_key : null),
+      guess: gs && gs.devices >= 3 ? gs : null,
+    };
+  }
+
+  fn_log_guess({ p_code, p_device, p_guesses }) {
+    if (p_device == null) return E('bad_device');
+    const c = this.classBy('code', trim(p_code).toUpperCase());
+    if (!c) return E('bad_code');
+    const cards = this.s.cards.filter((k) => k.class_id === c.id && k.approved && !k.hidden);
+    const n = cards.length;
+    const truth = {
+      city: count(cards, (k) => k.work_place === 'city'),
+      no_uni: count(cards, (k) => ['school', 'courses', 'college'].includes(k.edu)),
+      returned: count(cards, (k) => k.returned),
+    };
+    if (n < 5) return E('few_cards', { n });
+    if (p_guesses === null || typeof p_guesses !== 'object' || Array.isArray(p_guesses)) return E('bad_guess');
+    for (const q of GUESS_Q) {
+      const g = p_guesses[q];
+      if (typeof g !== 'number' || !Number.isInteger(g) || g < 0 || g > 999 || g > n) return E('bad_guess');
+    }
+    const now = this.now();
+    const all = this.guesses();
+    const first = !all.some((g) => g.class_id === c.id && g.device === p_device);
+    if (first) {
+      if (count(all, (g) => g.class_id === c.id && g.created_at > now - D) >= 600) return E('too_many');
+      for (const q of GUESS_Q) all.push({ class_id: c.id, device: p_device, question: q, guess: p_guesses[q], truth: truth[q], n, created_at: now });
+    }
+    return { ok: true, n, truth, first };
   }
 
   fn_request_meeting({ p_code, p_device, p_card_id, p_format }) {

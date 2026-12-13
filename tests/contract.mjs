@@ -422,6 +422,56 @@ export const SCENARIOS = {
     await err(api.call('complain', { p_card_id: card.card_id, p_reason: 'other' }), 'too_many');
   },
 
+  async guessGap(api) {
+    const A = await newClass(api);
+    const B = await newClass(api, { school: 'Другая школа' });
+    const d1 = dev();
+    const d2 = dev();
+    const guess = (code, device, g) => api.call('log_guess', { p_code: code, p_device: device, p_guesses: g });
+    const G = { city: 1, no_uni: 1, returned: 0 };
+    // 4 одобренные карточки — мало; неодобренная, скрытая и чужая не считаются
+    for (let i = 0; i < 4; i++) await newCard(api, A, { work_place: i < 3 ? 'city' : 'region', edu: i < 2 ? 'college' : 'university', institution: i < 2 ? null : 'aru_zhubanov', returned: i === 0 });
+    await newCard(api, A, {}, false);
+    const hidden = await newCard(api, A);
+    await ok(api.call('psych_card', { p_token: A.psych_token, p_card_id: hidden.card_id, p_action: 'hide' }), 'hide');
+    await newCard(api, B, { visibility: 'city' });
+    const few = await err(guess(A.code, d1, G), 'few_cards');
+    assert.equal(few.n, 4);
+    await err(guess('NOPE22', d1, G), 'bad_code');
+    await err(guess(A.code, null, G), 'bad_device');
+    // пятая карточка: колледж, Актобе, вернулся
+    await newCard(api, A, { work_place: 'city', edu: 'college', institution: null, returned: true });
+    await err(guess(A.code, d1, { city: 1, no_uni: 1 }), 'bad_guess');
+    await err(guess(A.code, d1, { city: 6, no_uni: 1, returned: 0 }), 'bad_guess');
+    await err(guess(A.code, d1, { city: -1, no_uni: 1, returned: 0 }), 'bad_guess');
+    await err(guess(A.code, d1, { city: 1.5, no_uni: 1, returned: 0 }), 'bad_guess');
+    await err(guess(A.code, d1, { city: '1', no_uni: 1, returned: 0 }), 'bad_guess');
+    await err(guess(A.code, d1, [1, 2, 3]), 'bad_guess');
+    const r1 = await ok(guess(A.code, d1, G), 'guess 1');
+    assert.equal(r1.n, 5);
+    assert.deepEqual(r1.truth, { city: 4, no_uni: 3, returned: 2 });
+    assert.equal(r1.first, true);
+    const again = await ok(guess(A.code, d1, { city: 4, no_uni: 3, returned: 2 }), 'repeat');
+    assert.equal(again.first, false, 'повтор не записывается');
+    await ok(guess(A.code, d2, { city: 4, no_uni: 2, returned: 3 }), 'guess 2');
+    const g = (await ok(dash(api, A))).metric.guess;
+    assert.equal(g.devices, 2);
+    assert.deepEqual(g.q.city, { n: 2, under: 1, exact: 1, over: 0, gap: -30, guess: 50, truth: 80 });
+    assert.deepEqual(g.q.no_uni, { n: 2, under: 2, exact: 0, over: 0, gap: -30, guess: 30, truth: 60 });
+    assert.deepEqual(g.q.returned, { n: 2, under: 1, exact: 0, over: 1, gap: -10, guess: 30, truth: 40 });
+    assert.equal((await ok(map(api, A.code))).guess, null, 'зал не видит итог, пока ответили меньше 3');
+    await ok(guess(A.code, dev(), { city: 5, no_uni: 5, returned: 5 }), 'guess 3');
+    const hall = (await ok(map(api, A.code))).guess;
+    assert.equal(hall.devices, 3);
+    assert.equal(hall.q.city.n, 3);
+    assert.equal((await ok(map(api, null))).guess, null, 'у карты города итога нет');
+    const gb = (await ok(dash(api, B))).metric.guess;
+    assert.deepEqual(gb, { devices: 0, q: {} }, 'чужой класс не видит догадок');
+    await api.travel(61 * D);
+    assert.equal((await ok(dash(api, A))).metric.guess.devices, 3, 'снимок метрики хранит итог');
+    assert.equal((await ok(map(api, A.code))).guess, null, 'сами догадки удалены через 60 дней');
+  },
+
   async retention(api) {
     const A = await newClass(api, { students: 10 });
     const card = await newCard(api, A);
