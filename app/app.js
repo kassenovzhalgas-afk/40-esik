@@ -52,12 +52,62 @@ function localInput(ms) {
 
 // У каждой сферы свой цвет двери и свой значок (значки — в index.html, #i-s-…). Белый текст читается на всех.
 // цвета сфер — приглушённые краски дверей во дворе; белый текст на каждом — контраст не ниже 4,5:1
+// краска сферы: насыщенная — для значков и линий, светлая (--cs) — для фона двери
 const COLORS = {
-  mining: '#8b4a2b', industry: '#3e5770', energy: '#86651c', construction: '#a4432e', transport: '#2c6183', it: '#4b4f86',
-  finance: '#2e6a50', health: '#a33a47', education: '#2a6b66', state: '#34456a', professional: '#6b4a7a', trade: '#965821',
-  service: '#8a3a5c', agro: '#536d29', creative: '#984563', business: '#4b4f56',
+  mining: '#b5562e', industry: '#2f6db5', energy: '#a87400', construction: '#cc4f2b', transport: '#1b7f9f', it: '#6550d6',
+  finance: '#2a8553', health: '#d1405d', education: '#16877c', state: '#3f5fa8', professional: '#8a57c2', trade: '#c06a16',
+  service: '#bf4479', agro: '#55902a', creative: '#cc4a8a', business: '#5b6472',
 };
 const color = (id) => COLORS[id] || COLORS.business;
+function soft(hex, k = 0.86) {
+  const v = parseInt(hex.slice(1), 16);
+  const mix = (c) => Math.round(c + (255 - c) * k).toString(16).padStart(2, '0');
+  return `#${mix(v >> 16)}${mix((v >> 8) & 255)}${mix(v & 255)}`;
+}
+const paint = (id) => `--c:${color(id)};--cs:${soft(color(id))}`;
+
+// ───────── лица за дверями ─────────
+// Рисованный человек вместо фото: у родителя нет фото и имени. Причёска и тон кожи — от номера карточки,
+// поэтому у каждой двери своё лицо; у сферы — своя деталь: каска, стетоскоп, очки.
+const SKIN = ['#f5d3b3', '#ebc09a', '#d9a47c', '#c68b62'];
+const HAIR = ['#2b211c', '#3a2a21', '#4a3326', '#1f1b18'];
+const HAT = ['industry', 'mining', 'construction', 'energy'];
+const GLASSES = ['education', 'it', 'finance', 'professional'];
+function seedOf(str) {
+  let h = 7;
+  for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h;
+}
+function avatar(seed, sphereId, head = false) {
+  const h = seedOf(seed);
+  const skin = SKIN[h % 4];
+  const hair = HAIR[(h >>> 3) % 4];
+  const style = (h >>> 5) % 4;
+  const shirt = color(sphereId);
+  const hairs = [
+    `<path d="M19.5 26c-.5-8.5 5-14.5 12.5-14.5s13 6 12.5 14.5c-1.5-3.5-4-6-6.5-6.5-3 2-8.5 2.8-13 1.6-2.4 1-4.6 2.7-5.5 4.9z" fill="${hair}"/>`,
+    `<path d="M18.5 30c-1-11 5-18.5 13.5-18.5S46.5 19 45.5 30c-.3 3-1 5.5-2.5 7.5V27c-4-1-9.5-4-11-7.5-1.5 3.5-7 6.5-11.5 7.5v10.5c-1.5-2-2.2-4.5-2-7.5z" fill="${hair}"/>`,
+    `<g fill="${hair}"><circle cx="22" cy="21" r="5"/><circle cx="28" cy="16.5" r="5.5"/><circle cx="35" cy="16" r="5.5"/><circle cx="41.5" cy="20.5" r="5"/><circle cx="20.5" cy="26" r="3.5"/><circle cx="43.5" cy="26" r="3.5"/></g>`,
+    `<path d="M19.5 27c-1-9 4.5-15.5 12.5-15.5 7 0 12.5 5 12.5 12.5v2.5c-2-4-5-6.5-9-7.5-4.5 3-11 5-16 8z" fill="${hair}"/>`,
+  ];
+  const top = HAT.includes(sphereId)
+    ? `<path d="M19.5 20.5c-.4 2.6 0 4.6.5 5.5h24c.5-.9.9-2.9.5-5.5z" fill="${hair}"/><path d="M18.5 22.5a13.5 12.5 0 0 1 27 0z" fill="#ffc53d"/><rect x="15.5" y="21" width="33" height="4" rx="2" fill="#e9a400"/><path d="M32 10.5v10" stroke="#e9a400" stroke-width="2.2"/>`
+    : hairs[style];
+  const extra = sphereId === 'health'
+    ? '<path d="M25 46c0 6 3.5 9 7 9s7-3 7-9" stroke="#eef3f6" stroke-width="2" fill="none"/><circle cx="32" cy="55" r="2.2" fill="#eef3f6"/>'
+    : GLASSES.includes(sphereId)
+      ? '<g fill="none" stroke="#2b211c" stroke-width="1.5"><circle cx="27.3" cy="28" r="3.7"/><circle cx="36.7" cy="28" r="3.7"/><path d="M31 28h2"/></g>' : '';
+  return `<svg class="face" viewBox="${head ? '13 7 38 38' : '0 0 64 64'}" aria-hidden="true">
+    <path d="M7 66c1-14 11.5-22 25-22s24 8 25 22z" fill="${shirt}"/>
+    <path d="M26.5 44.5 32 50l5.5-5.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="27.5" y="35" width="9" height="10" rx="4" fill="${skin}"/>
+    <circle cx="32" cy="27" r="12.5" fill="${skin}"/>
+    <circle cx="24.6" cy="31.2" r="2.1" fill="#f0826a" opacity=".35"/><circle cx="39.4" cy="31.2" r="2.1" fill="#f0826a" opacity=".35"/>
+    <circle cx="27.4" cy="28" r="1.45" fill="#2b211c"/><circle cx="36.6" cy="28" r="1.45" fill="#2b211c"/>
+    <path d="M28.3 32.6c2.1 1.9 5.3 1.9 7.4 0" stroke="#2b211c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    ${top}${extra}</svg>`;
+}
+const ava = (seed, sphereId, cls = '') => `<span class="ava${cls ? ` ${cls}` : ''}">${avatar(seed, sphereId)}<span class="ava-s">${ic(`s-${sphereId}`)}</span></span>`;
 const ic = (id, cls = '') => `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const mi = (id, cls = '') => `<span class="mi${cls ? ` ${cls}` : ''}">${ic(id)}</span>`;
 const note = (icon, text, kind = '') => `<p class="note${kind ? ` ${kind}` : ''}">${ic(icon)}<span>${esc(text)}</span></p>`;
@@ -189,7 +239,7 @@ function errBox(code) {
 // шторка снизу (на широком экране — окно по центру)
 function sheet(html, c) {
   const root = $('#sheet');
-  root.innerHTML = `<div class="overlay" data-a="close_sheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" style="--c:${c}">${html}</div>`;
+  root.innerHTML = `<div class="overlay" data-a="close_sheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1" style="${c}">${html}</div>`;
   document.body.classList.add('locked');
   void root.offsetWidth; // чтобы сработал переход
   root.classList.add('open');
@@ -210,7 +260,11 @@ const LIT = [1, 4, 6, 9, 12, 15, 17, 20, 22, 27, 29, 31, 34, 38];
 const PAINT = ['health', 'industry', 'education', 'trade', 'transport', 'agro', 'construction', 'it', 'finance', 'mining', 'service', 'state', 'energy', 'creative'];
 function facade() {
   let k = 0;
-  return Array.from({ length: 40 }, (_, i) => (LIT.includes(i) ? `<i class="on" style="--k:${k};--c:${color(PAINT[k++ % PAINT.length])}"></i>` : '<i></i>')).join('');
+  return Array.from({ length: 40 }, (_, i) => {
+    if (!LIT.includes(i)) return '<i></i>';
+    const sp = PAINT[k % PAINT.length];
+    return `<i class="on" style="--k:${k++};${paint(sp)}">${avatar(`f${i}`, sp, true)}</i>`;
+  }).join('');
 }
 const strip = (lit) => Array.from({ length: 40 }, (_, i) => (i < lit ? `<i class="on" style="--k:${i}"></i>` : '<i></i>')).join('');
 const menuRow = (to, icon, title, sub = '') => `<a href="${to}">${mi(icon)}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ic('chev', 'chev')}</a>`;
@@ -269,9 +323,9 @@ function door(k, i = 0) {
   const meta = k.meeting ? `${ic('calendar')}<span>${esc(when(k.meeting.starts_at))}</span>`
     : k.requested ? `${ic('check')}<span>${t('you_requested')}</span>`
       : `<span>${esc(eduName(k.edu))}${k.returned ? ` · ${t('returned_short')}` : ''}</span>`;
-  return `<button class="door${k.requested || k.meeting ? ' lit' : ''}" style="--c:${color(k.sphere)};--i:${Math.min(i, 18)}" data-a="open_card" data-id="${k.id}">
+  return `<button class="door${k.requested || k.meeting ? ' lit' : ''}" style="${paint(k.sphere)};--i:${Math.min(i, 18)}" data-a="open_card" data-id="${k.id}">
     ${plate ? `<span class="plate"><span class="num">${esc(plate)}</span>${k.interest ? `<span class="want">${ic('users')}${k.interest}</span>` : ''}</span>` : ''}
-    <span class="dicon">${ic(`s-${k.sphere}`)}</span>
+    ${ava(`${k.sphere}${k.number}`, k.sphere, 'dicon')}
     <b class="prof">${esc(prof(k.profession))}</b>
     <span class="dmeta">${meta}</span>
     <i class="knob"></i>
@@ -467,7 +521,7 @@ function openSheet(k) {
   sheet(`
     <div class="sheet-top">
       <button class="x" data-a="close_sheet" aria-label="${esc(t('close'))}">${ic('x')}</button>
-      <span class="sheet-door">${ic(`s-${k.sphere}`)}</span>
+      ${ava(`${k.sphere}${k.number}`, k.sphere, 'sheet-door')}
       <p class="eyebrow">${k.scope === 'class' ? `${esc(t('card_n', { n: k.number }))} · ` : ''}${esc(sphere(k.sphere))}</p>
       <h2>${esc(prof(k.profession))}</h2>
       ${tags.length ? `<div class="tags">${tags.map(([icon, x]) => `<span class="tag">${ic(icon)}${esc(x)}</span>`).join('')}</div>` : ''}
@@ -483,7 +537,7 @@ function openSheet(k) {
       ${numbersBlock(k.sphere)}
       <button class="linkbtn" data-a="complain_open">${ic('flag')}${t('complain')}</button>
       <div id="complain" class="complain"></div>
-    </div>`, color(k.sphere));
+    </div>`, paint(k.sphere));
 
   S.actions.close_sheet = () => {
     closeSheet();
@@ -568,8 +622,8 @@ function ticket(q) {
       if (!q.reflected) body += reflectionForm(m.id);
     }
   }
-  return `<article class="ticket" style="--c:${color(q.sphere)}">
-    <header class="ticket-h"><span class="tic">${ic(`s-${q.sphere}`)}</span>
+  return `<article class="ticket" style="${paint(q.sphere)}">
+    <header class="ticket-h">${ava(`${q.sphere}${q.card_number}`, q.sphere, 'tic')}
       <div><small>${esc(t('card_n', { n: q.card_number }))} · ${esc(offerName(q.format))}</small><h3>${esc(prof(q.profession))}</h3></div></header>
     ${stepper}
     <div class="ticket-b">${body}</div>
@@ -753,7 +807,7 @@ async function teacher(token) {
 
     <h2 class="h-sec">${t('t_more')}</h2>
     <details class="fold"><summary>${t('t_cards_title')}<span class="count soft">${d.cards.length}</span>${ic('chevd', 'chev')}</summary><div class="fold-b">
-      ${d.cards.map((k) => `<div class="crow" style="--c:${color(k.sphere)}"><span class="cdot">${ic(`s-${k.sphere}`)}</span>
+      ${d.cards.map((k) => `<div class="crow" style="${paint(k.sphere)}"><span class="cdot">${ic(`s-${k.sphere}`)}</span>
         <div><b>${esc(cardTitle(k))}</b><small>${esc(cardSub(k))}</small></div>
         ${k.hidden ? `<span class="badge">${t('status_hidden')}</span>` : k.approved ? '' : `<span class="badge b-warn">${t('status_pending')}</span>`}
         ${k.approved ? `<button class="iconbtn line" data-a="${k.hidden ? 'unhide' : 'hide'}" data-id="${k.id}" aria-label="${esc(k.hidden ? t('unhide') : t('hide'))}" title="${esc(k.hidden ? t('unhide') : t('hide'))}">${ic(k.hidden ? 'eye' : 'eyeoff')}</button>` : ''}</div>`).join('')}
@@ -946,7 +1000,7 @@ async function parentCard(token) {
     </article>`;
   };
   view(`<header class="page-h"><p class="eyebrow">${esc(clsName(d.class))}</p><h1>${esc(t('e_title', { n: k.number }))}</h1></header>
-    <section class="mycard" style="--c:${color(k.sphere)}"><span class="mydoor">${ic(`s-${k.sphere}`)}</span>
+    <section class="mycard" style="${paint(k.sphere)}">${ava(`${k.sphere}${k.number}`, k.sphere, 'mydoor')}
       <div><b>${esc(prof(k.profession))}</b><small>${esc(sphere(k.sphere))} · ${esc(eduName(k.edu))}</small><span class="badge ${status[1]}">${t(status[0])}</span></div></section>
     <section class="card">
       <div class="reqs-top"><div class="bignum">${rq.total}</div><div><b>${t('e_requests_title', { n: rq.total })}</b>${rq.pending ? `<small>${esc(t('e_requests_sub', { p: rq.pending }))}</small>` : ''}</div>${rq.pending ? seats(rq.pending) : ''}</div>
