@@ -1,5 +1,6 @@
 // 40 есік — демо-класс для жюри: тестовые карточки и «одноклассники», всё в памяти телефона.
 import { LocalApi, uuid } from './local.js';
+import { DEMO_SCHOOL } from './i18n.js';
 
 const KEY = 'demo_state_v1';
 
@@ -26,7 +27,7 @@ const CARDS = [
 
 async function seed(lang) {
   const api = new LocalApi();
-  const school = lang === 'kz' ? 'Демо-мектеп' : 'Демо-школа';
+  const school = DEMO_SCHOOL[lang] || DEMO_SCHOOL.ru;
   const A = await api.call('create_class', { p_school: school, p_grade: 9, p_letter: 'А', p_lang: lang, p_students: 26 });
   const B = await api.call('create_class', { p_school: school, p_grade: 9, p_letter: 'Б', p_lang: lang, p_students: 24 });
   const cls = { A, B };

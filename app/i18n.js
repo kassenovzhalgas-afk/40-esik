@@ -559,10 +559,10 @@ const ru = {
   },
 };
 
-const DICTS = { kz, ru };
+export const DICTS = { kz, ru };
 let current = (() => {
   try { const v = localStorage.getItem('lang'); if (v === 'kz' || v === 'ru') return v; } catch {}
-  return (navigator.language || '').toLowerCase().startsWith('kk') ? 'kz' : 'ru';
+  return ((typeof navigator !== 'undefined' && navigator.language) || '').toLowerCase().startsWith('kk') ? 'kz' : 'ru';
 })();
 
 export const lang = () => current;
@@ -581,3 +581,17 @@ export function terr(code) {
 }
 // подпись из справочника на текущем языке
 export const name = (item) => (item ? item[current] || item.ru : '');
+
+// Даты. В Chrome нет казахских названий месяцев: Intl с 'kk-KZ' печатает «M12 13 09:52».
+// Казахский формат собираем сами по образцу CLDR («13 желтоқсан, 09:05»), русский отдаём Intl.
+export const KZ_MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+const RU_WHEN = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+export function formatWhen(date, l = current) {
+  if (l !== 'kz') return RU_WHEN.format(date);
+  const p = (x) => String(x).padStart(2, '0');
+  return `${date.getDate()} ${KZ_MONTHS[date.getMonth()]}, ${p(date.getHours())}:${p(date.getMinutes())}`;
+}
+
+// Демо-класс засевается на языке запуска, а название демо-школы показываем на текущем языке.
+export const DEMO_SCHOOL = { kz: 'Демо-мектеп', ru: 'Демо-школа' };
+export const schoolName = (s) => (s === DEMO_SCHOOL.kz || s === DEMO_SCHOOL.ru ? DEMO_SCHOOL[current] : s);

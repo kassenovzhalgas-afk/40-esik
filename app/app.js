@@ -1,6 +1,6 @@
 // 40 есік — интерфейс: ученик, родитель, учитель, психолог, карта зала и демо-класс.
 import * as L from './lists.js';
-import { t, terr, lang, setLang, name } from './i18n.js';
+import { t, terr, lang, setLang, name, formatWhen, schoolName } from './i18n.js';
 import { remoteApi, OfflineError } from './api.js';
 import { WAGES, RENT } from './data.js';
 
@@ -41,15 +41,11 @@ const sphere = (id) => name(byId(L.SPHERES, id)) || id;
 const offerName = (id) => name(byId(L.OFFERS, id));
 const placeName = (id) => t(`pl_${id}`);
 const incomeName = (id) => name(byId(L.INCOME, id));
-const clsName = (c) => `${c.grade} «${c.letter || ''}»${c.school ? `, ${c.school}` : ''}`;
+const clsName = (c) => `${c.grade} «${c.letter || ''}»${c.school ? `, ${schoolName(c.school)}` : ''}`;
 const COLORS = ['#0f7c83', '#8a5a00', '#c0392b', '#6c4bb4', '#1d7a36', '#2471a3', '#b9770e', '#a93263', '#117864', '#7d6608', '#5b2c6f', '#d35400', '#1f618d', '#239b56', '#943126', '#4d5656'];
 const color = (sphereId) => COLORS[Math.max(0, L.SPHERES.findIndex((s) => s.id === sphereId)) % COLORS.length];
 
-function when(iso) {
-  return new Intl.DateTimeFormat(lang() === 'kz' ? 'kk-KZ' : 'ru-RU', {
-    day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-  }).format(new Date(iso));
-}
+const when = (iso) => formatWhen(new Date(iso), lang());
 function localInput(ms) {
   const d = new Date(ms);
   const p = (x) => String(x).padStart(2, '0');
@@ -231,7 +227,7 @@ async function classMap(code) {
   const chip = (kind) => `<button class="chip ${S.filter.kind === kind ? 'on' : ''}" data-a="filter" data-kind="${kind}">${t(`filter_${kind}`)}</button>`;
   view(`
     <h2>${data.class ? esc(t('class_title', { grade: data.class.grade, letter: data.class.letter })) : t('city_title')}</h2>
-    ${data.class ? `<p class="muted">${esc(data.class.school)}</p>` : `<p class="muted">${t('city_hint')}</p>`}
+    ${data.class ? `<p class="muted">${esc(schoolName(data.class.school))}</p>` : `<p class="muted">${t('city_hint')}</p>`}
     ${cachedAt ? `<p class="warn">${esc(t('offline_map', { time: when(new Date(cachedAt).toISOString()) }))}</p>` : ''}
     <div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
       <select data-change="sphere_filter"><option value="">${t('all_spheres')}</option>
