@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "dict": "node tools/gen-dict.mjs",
-    "test": "node tools/gen-dict.mjs && node --test \"tests/*.test.mjs\""
+    "test": "node tools/gen-dict.mjs && node --test \"tests/*.test.mjs\"",
+    "mutants": "node tests/mutants.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3"
