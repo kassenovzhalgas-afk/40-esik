@@ -129,7 +129,12 @@ alter table public.code_attempts enable row level security;
 alter table public.confirmations enable row level security;
 alter table public.reflections   enable row level security;
 alter table public.complaints    enable row level security;
+-- Справочник в схеме private наружу не выставлен, но RLS включаем и ему: Supabase помечает таблицы без RLS.
+alter table private.dict        enable row level security;
 
 revoke all on all tables in schema public from anon, authenticated;
 revoke all on schema private from public, anon, authenticated;
 revoke all on all tables in schema private from public, anon, authenticated;
+-- Публичному ключу нужен только вход в схему public, чтобы вызывать функции (api.sql);
+-- не полагаемся на настройки проекта Supabase: права к таблицам закрыты строками выше.
+grant usage on schema public to anon, authenticated;
