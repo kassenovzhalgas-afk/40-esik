@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>40 есік — Enigma №488, Youthera Hackathon 2026</title>
+<!--
+  Презентация «40 есік»: 10 слайдов 1920 × 1080, каждый — <section class="slide">.
+  Пересобрать PDF (нужен только Google Chrome на Mac):  node docs/presentation/tools/build.mjs  →  docs/presentation.pdf
+  Кадры приложения — настоящие экраны демо-класса с тестовыми данными: node docs/presentation/tools/shots.mjs
+  Кадрирует только CSS: --y — с какой высоты экрана телефона (в px из 844) начинается видимая часть.
+  Места, которые команда заполняет фактами, помечены <span class="need">…</span>; сборка печатает их список.
+  Шрифт — PT Sans (свободный, есть в macOS). QR ведёт на демо: https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo
+-->
+<style>
+@font-face { font-family: "D Sans"; font-weight: 400; src: local("PT Sans"), local("PTSans-Regular"); }
+@font-face { font-family: "D Sans"; font-weight: 700; src: local("PT Sans Bold"), local("PTSans-Bold"); }
+@font-face { font-family: "D Narrow"; font-weight: 700; src: local("PT Sans Narrow Bold"), local("PTSans-NarrowBold"); }
+:root { --ink: #1b2230; --muted: #5b6474; --bg: #f6f4ef; --card: #fff; --line: #e3ded3; --accent: #0f7c83; --gold: #e0a100; --soft: #e6f1f1; --warn: #8a5a00; --warnbg: #fff3d6; }
+html, body { margin: 0; background: #8a8f99; }
+.slide { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 400 30px/1.32 "D Sans"; break-after: page; }
+@media screen { .slide { margin: 0 auto 32px; } }
+.slide > * { position: absolute; margin: 0; }
+h1 { left: 120px; top: 92px; width: 1680px; font: 700 58px/1.12 "D Sans"; letter-spacing: -0.3px; }
+h2 { font: 700 30px/1.2 "D Sans"; margin: 0 0 14px; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+p { margin: 0 0 14px; }
+p:last-child { margin-bottom: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { position: relative; padding-left: 30px; margin: 0 0 12px; }
+li::before { content: ""; position: absolute; left: 0; top: 14px; width: 14px; height: 14px; border-radius: 7px 7px 2px 2px; background: var(--gold); }
+b, strong { font-weight: 700; }
+.muted { color: var(--muted); }
+.small { font-size: 24px; line-height: 1.3; }
+.acc { color: var(--accent); }
+.card { background: var(--card); border-radius: 22px; padding: 30px 34px; box-shadow: inset 0 0 0 2px var(--line); box-sizing: border-box; }
+.band { background: var(--ink); color: #fff; border-radius: 22px; padding: 26px 34px; box-sizing: border-box; }
+.band .acc { color: #7fd3d8; }
+.need { display: inline; background: var(--warnbg); color: var(--warn); border: 2px dashed #d9a441; border-radius: 8px; padding: 0 8px; font-weight: 700; }
+.foot { left: 120px; width: 1680px; top: 1018px; display: flex; justify-content: space-between; font: 400 22px/1 "D Sans"; color: var(--muted); }
+.door { display: inline-grid; place-items: center; width: 60px; height: 76px; border-radius: 30px 30px 6px 6px; background: var(--gold);
+  color: var(--ink); font: 700 26px/1 "D Sans"; vertical-align: middle; }
+.phone { width: var(--w); height: var(--h); border: 9px solid var(--ink); border-radius: 34px; overflow: hidden; background: #fff; }
+.phone img { display: block; width: 100%; margin-top: calc(var(--y) * var(--w) / -390); }
+.arr { display: inline-block; width: 38px; height: 24px; flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M3 12h31M24 3l11 9-11 9' fill='none' stroke='%230f7c83' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+a { color: inherit; text-decoration: none; }
+.lnk { color: var(--accent); font-weight: 700; }
+.qr { background: #fff; padding: 0; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--line); }
+.qr svg { display: block; width: 100%; height: 100%; }
+.big { font: 700 104px/1 "D Sans"; color: var(--accent); letter-spacing: -1px; }
+.src { font-size: 22px; line-height: 1.3; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: 14px 18px; border-bottom: 2px solid var(--line); font-size: 26px; line-height: 1.28; }
+th { font-size: 22px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+tr.we td { background: var(--soft); font-weight: 700; border-bottom: 0; }
+.step { display: flex; gap: 14px; align-items: flex-start; }
+.step .door { width: 46px; height: 58px; border-radius: 23px 23px 5px 5px; font-size: 24px; flex: none; }
+.chain { display: flex; align-items: center; gap: 10px; }
+.chain > div { width: 286px; min-height: 132px; box-sizing: border-box; background: var(--card); border-radius: 18px; padding: 18px 20px;
+  box-shadow: inset 0 0 0 2px var(--line); font-size: 24px; line-height: 1.28; display: flex; align-items: center; }
+.chain > div:last-child { background: var(--soft); font-weight: 700; }
+.doors { display: grid; grid-template-columns: repeat(8, 66px); gap: 18px; }
+.doors i { display: block; width: 66px; height: 84px; border-radius: 33px 33px 6px 6px; box-sizing: border-box; border: 4px solid #c9c2b4; }
+.doors i.open { border-color: var(--accent); background: var(--soft); }
+.tl { display: grid; grid-template-columns: 150px 1fr; column-gap: 22px; row-gap: 14px; font-size: 26px; line-height: 1.28; }
+.tl b { color: var(--accent); }
+.nw { white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- 1. Титул -->
+<section class="slide" id="s1">
+  <p class="small acc" style="left:120px; top:96px; width:1000px; font-weight:700; letter-spacing:.05em; text-transform:uppercase">Youthera Hackathon 2026 · команда Enigma №488</p>
+  <h1 style="top:200px; width:1000px; font-size:132px; line-height:1"><span class="door" style="width:104px; height:132px; border-radius:52px 52px 10px 10px; font-size:48px; margin-right:26px; vertical-align:-14px">40</span>есік</h1>
+  <p style="left:120px; top:390px; width:980px; font-size:44px; line-height:1.22; font-weight:700">Девятиклассники Актобе узнают профессии города от родителей одноклассников</p>
+  <p style="left:120px; top:560px; width:960px; font-size:32px">Разговор, визит на работу или учебная задача — до выбора «10 класс или колледж». Кейс «Остаться — значит выбрать».</p>
+  <div style="left:120px; top:750px; width:1000px; display:flex; gap:34px; align-items:center">
+    <a class="qr" href="https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo" style="width:200px; height:200px; flex:none"><svg viewBox="0 0 41 41" shape-rendering="crispEdges" aria-label="QR: демо 40 есік"><path fill="#1b2230" d="M4 4h7v1h-7zM13 4h2v1h-2zM17 4h1v1h-1zM20 4h1v1h-1zM22 4h3v1h-3zM27 4h1v1h-1zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM24 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h6v1h-6zM20 6h1v1h-1zM22 6h5v1h-5zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h3v1h-3zM18 7h4v1h-4zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h2v1h-2zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h3v1h-3zM27 8h1v1h-1zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM19 9h2v1h-2zM22 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h2v1h-2zM23 11h3v1h-3zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1zM26 12h3v1h-3zM30 12h5v1h-5zM4 13h2v1h-2zM12 13h2v1h-2zM16 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM23 13h2v1h-2zM27 13h1v1h-1zM30 13h2v1h-2zM33 13h2v1h-2zM36 13h1v1h-1zM6 14h2v1h-2zM9 14h2v1h-2zM12 14h4v1h-4zM19 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM32 14h1v1h-1zM34 14h2v1h-2zM5 15h4v1h-4zM11 15h1v1h-1zM13 15h3v1h-3zM18 15h1v1h-1zM20 15h1v1h-1zM24 15h5v1h-5zM32 15h4v1h-4zM5 16h1v1h-1zM9 16h3v1h-3zM16 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM32 16h2v1h-2zM35 16h1v1h-1zM4 17h2v1h-2zM7 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM15 17h2v1h-2zM18 17h3v1h-3zM22 17h2v1h-2zM27 17h1v1h-1zM29 17h3v1h-3zM34 17h3v1h-3zM5 18h1v1h-1zM7 18h2v1h-2zM10 18h4v1h-4zM17 18h1v1h-1zM21 18h2v1h-2zM24 18h1v1h-1zM26 18h1v1h-1zM29 18h2v1h-2zM32 18h1v1h-1zM35 18h1v1h-1zM4 19h3v1h-3zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM25 19h6v1h-6zM32 19h1v1h-1zM34 19h1v1h-1zM4 20h1v1h-1zM7 20h1v1h-1zM9 20h2v1h-2zM12 20h6v1h-6zM21 20h2v1h-2zM26 20h1v1h-1zM29 20h1v1h-1zM31 20h2v1h-2zM36 20h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM15 21h4v1h-4zM21 21h7v1h-7zM30 21h2v1h-2zM33 21h4v1h-4zM6 22h7v1h-7zM14 22h1v1h-1zM16 22h2v1h-2zM19 22h2v1h-2zM24 22h2v1h-2zM31 22h2v1h-2zM34 22h2v1h-2zM8 23h2v1h-2zM11 23h3v1h-3zM15 23h1v1h-1zM18 23h1v1h-1zM25 23h4v1h-4zM31 23h4v1h-4zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM14 24h3v1h-3zM20 24h2v1h-2zM26 24h1v1h-1zM31 24h3v1h-3zM36 24h1v1h-1zM4 25h1v1h-1zM9 25h1v1h-1zM13 25h3v1h-3zM19 25h1v1h-1zM21 25h3v1h-3zM25 25h3v1h-3zM30 25h2v1h-2zM33 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM6 26h3v1h-3zM10 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM19 26h2v1h-2zM24 26h1v1h-1zM26 26h1v1h-1zM30 26h1v1h-1zM32 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM7 27h2v1h-2zM11 27h2v1h-2zM18 27h2v1h-2zM23 27h3v1h-3zM29 27h2v1h-2zM32 27h3v1h-3zM4 28h1v1h-1zM7 28h2v1h-2zM10 28h2v1h-2zM13 28h3v1h-3zM18 28h2v1h-2zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h5v1h-5zM36 28h1v1h-1zM12 29h1v1h-1zM14 29h2v1h-2zM17 29h1v1h-1zM20 29h9v1h-9zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM13 30h1v1h-1zM18 30h2v1h-2zM21 30h1v1h-1zM25 30h1v1h-1zM27 30h2v1h-2zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h2v1h-2zM16 31h1v1h-1zM18 31h1v1h-1zM20 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM32 31h3v1h-3zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h3v1h-3zM17 32h3v1h-3zM22 32h2v1h-2zM26 32h1v1h-1zM28 32h6v1h-6zM35 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM16 33h2v1h-2zM19 33h2v1h-2zM22 33h2v1h-2zM26 33h4v1h-4zM32 33h1v1h-1zM35 33h2v1h-2zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h2v1h-2zM15 34h2v1h-2zM18 34h1v1h-1zM22 34h1v1h-1zM28 34h1v1h-1zM30 34h2v1h-2zM33 34h2v1h-2zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM20 35h1v1h-1zM25 35h1v1h-1zM29 35h2v1h-2zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h1v1h-1zM14 36h1v1h-1zM16 36h3v1h-3zM21 36h1v1h-1zM26 36h4v1h-4zM31 36h1v1h-1zM35 36h1v1h-1z"/></svg></a>
+    <div class="small">
+      <p><span class="muted">Демо для жюри — наведите камеру:</span><br><a class="lnk" href="https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo">kassenovzhalgas-afk.github.io/40-esik/app/#/demo</a></p>
+      <p><span class="muted">Код, журналы и README:</span><br><a class="lnk" href="https://github.com/kassenovzhalgas-afk/40-esik">github.com/kassenovzhalgas-afk/40-esik</a></p>
+    </div>
+  </div>
+  <div class="phone" style="--w:330px; --h:545px; --y:196; left:1440px; top:150px; transform:rotate(3deg)"><img src="assets/map-kz.png" alt="Карта класса на казахском"></div>
+  <div class="phone" style="--w:330px; --h:545px; --y:196; left:1190px; top:230px"><img src="assets/map-ru.png" alt="Карта класса на русском"></div>
+  <p class="src" style="left:1190px; top:850px; width:620px">Настоящие экраны демо-класса: интерфейс на казахском и русском</p>
+</section>
+
+<!-- 2. Проблема и цифры -->
+<section class="slide" id="s2">
+  <h1>Актобе теряет людей, а девятиклассник не видит, кем стать дома</h1>
+  <div style="left:120px; top:300px; width:520px">
+    <p class="big">−3 585</p>
+    <p style="margin-top:22px">сальдо внутренней миграции Актюбинской области за январь–сентябрь 2026. Год назад было −2 969: отток вырос на 21%.</p>
+    <p class="src">Бюро национальной статистики, stat.gov.kz · официальные данные, проверено 13.12.2026</p>
+  </div>
+  <div style="left:700px; top:300px; width:520px">
+    <p class="big">57,4%</p>
+    <p style="margin-top:22px">школьников не планируют вернуться в родной регион. Главная причина — мало возможностей карьерного роста (51,3%).</p>
+    <p class="src">Опрос JUZ40: 13 246 школьников по всей стране, 2026 · выборка не случайная</p>
+  </div>
+  <div style="left:1280px; top:300px; width:520px">
+    <p class="big">34,2%</p>
+    <p style="margin-top:22px">школьников не получали профориентацию, но хотели бы. Полезной помощь специалиста назвали 18,4%.</p>
+    <p class="src">Тот же опрос JUZ40, 2026</p>
+  </div>
+  <div class="band" style="left:120px; top:800px; width:1680px">
+    <p><span class="acc"><b>Пользователь —</b></span> ученик 9 класса Актобе, 14–15 лет. В этом году он выбирает 10 класс или колледж и не видит, кем можно стать в своём городе.</p>
+  </div>
+  <p class="foot"><span>40 есік · Enigma №488</span><span>2 / 10</span></p>
+</section>
+
+<!-- 3. Инсайт -->
+<section class="slide" id="s3">
+  <h1>У каждого класса уже есть около 40 работающих взрослых</h1>
+  <div class="doors" style="left:120px; top:290px"></div>
+  <div style="left:930px; top:285px; width:870px">
+    <p>Это родители одноклассников: у каждого своя профессия и свой путь к ней.</p>
+    <p>Канал к ним уже есть — родительский чат класса. Его ведёт классный руководитель, и родители ему доверяют.</p>
+    <p>Но в чате не видно, кто кем работает, детей там нет, а просьба ребёнка неуместна.</p>
+  </div>
+  <div class="card" style="left:930px; top:640px; width:870px">
+    <h2>Наш опрос девятиклассников Актобе</h2>
+    <p class="small">Ответов: <span class="need">нужно: N</span></p>
+    <p class="small">Называют не больше 2 профессий родителей одноклассников: <span class="need">нужно: X%</span></p>
+    <p class="small">Хотят поговорить со взрослым из интересной профессии: <span class="need">нужно: Y%</span></p>
+  </div>
+  <p class="small" style="left:120px; top:880px; width:740px"><b class="acc">Мы не уговариваем остаться.</b> Уехать — тоже выбор. Меряем действие ученика, а не его решение.</p>
+  <p class="foot"><span>40 есік · Enigma №488</span><span>3 / 10</span></p>
+</section>
+
+<!-- 4. Как работает -->
+<section class="slide" id="s4">
+  <h1>Пять шагов от карточки родителя до подтверждённого разговора</h1>
+  <div class="phone" style="--w:290px; --h:440px; --y:205; left:120px; top:250px"><img src="assets/parent-form-ru.png" alt="Карточка родителя"></div>
+  <div class="phone" style="--w:290px; --h:440px; --y:200; left:462px; top:250px"><img src="assets/map-ru.png" alt="Карта класса"></div>
+  <div class="phone" style="--w:290px; --h:440px; --y:100; left:804px; top:250px"><img src="assets/card-ru.png" alt="Карточка профессии"></div>
+  <div class="phone" style="--w:290px; --h:440px; --y:250; left:1146px; top:250px"><img src="assets/teacher-ru.png" alt="Панель учителя"></div>
+  <div class="phone" style="--w:290px; --h:440px; --y:250; left:1488px; top:250px"><img src="assets/confirmed-ru.png" alt="Действие подтверждено"></div>
+  <div class="step small" style="left:120px; top:735px; width:310px"><span class="door">1</span><p><b>Родитель</b> по ссылке из чата за 1–2 минуты заполняет карточку из списков, без имени и телефона. Учитель одобряет.</p></div>
+  <div class="step small" style="left:462px; top:735px; width:310px"><span class="door">2</span><p><b>Ученик</b> открывает карту класса по коду, без регистрации. Есть фильтры «без вуза» и «через колледж».</p></div>
+  <div class="step small" style="left:804px; top:735px; width:310px"><span class="door">3</span><p><b>Карточка:</b> путь взрослого, зарплаты отрасли и аренда по данным БНС. Ученик жмёт «Хочу».</p></div>
+  <div class="step small" style="left:1146px; top:735px; width:310px"><span class="door">4</span><p><b>Учитель</b> при 3 запросах пересылает в чат текст без имён. Родитель предлагает время.</p></div>
+  <div class="step small" style="left:1488px; top:735px; width:310px"><span class="door">5</span><p><b>Встреча:</b> взрослый показывает код, ученик вводит — действие подтверждено. Потом рефлексия.</p></div>
+  <p class="foot"><span>Кадры — живая версия, демо-класс с тестовыми данными, 13.12.2026</span><span>4 / 10</span></p>
+</section>
+
+<!-- 5. Безопасность и данные -->
+<section class="slide" id="s5">
+  <h1>Ребёнок не оставляет о себе ничего личного</h1>
+  <div class="card" style="left:120px; top:250px; width:1110px">
+    <h2>Не собираем</h2>
+    <p class="small">У ученика нет аккаунта, имени, телефона и геолокации: запрос привязан к случайному номеру на его телефоне. У родителя нет имени, телефона и почты — карточка собирается только из списков.</p>
+  </div>
+  <div class="card" style="left:120px; top:530px; width:1110px">
+    <h2>Защищаем</h2>
+    <ul class="small">
+      <li>учитель одобряет каждую карточку до показа ученикам</li>
+      <li>встречи только групповые или при учителе: в школе, по видео, визит вместе с учителем</li>
+      <li>кнопка жалобы на каждой карточке — её видят учитель и школьный психолог</li>
+      <li>доход конкретного родителя не виден: сводка по сфере — от 5 карточек</li>
+      <li>запросы и встречи удаляются через 60 дней; в базе — только хеши ссылок</li>
+    </ul>
+  </div>
+  <div class="phone" style="--w:360px; --h:555px; --y:240; left:1360px; top:250px"><img src="assets/numbers-ru.png" alt="Блок «Остаться или уехать — в цифрах»"></div>
+  <p class="src" style="left:1350px; top:850px; width:450px">Сводка доходов родителей скрыта, пока карточек меньше пяти. Рядом — официальные зарплаты и аренда БНС.</p>
+  <p class="foot"><span>40 есік · Enigma №488</span><span>5 / 10</span></p>
+</section>
+
+<!-- 6. Метрика -->
+<section class="slide" id="s6">
+  <h1>Меряем действие ученика, подтверждённое двумя сторонами</h1>
+  <div style="left:120px; top:250px; width:1140px">
+    <p><span class="big">60%</span> <span style="display:inline-block; width:780px; vertical-align:top; margin-left:24px">учеников пилотного класса за 14 дней хотя бы раз поговорят, побывают на работе или решат задачу со взрослым Актобе по своему запросу — не с родителем и не с учителем</span></p>
+  </div>
+  <div style="left:120px; top:470px; width:1140px" class="small">
+    <p><b>Сейчас:</b> <span class="need">нужно: X% девятиклассников Актобе, опрос, вопрос 5, N</span></p>
+    <p><b>Как считаем:</b> ученик вводит код, который на встрече показывает взрослый. «Это мой родитель» не считается, подтверждений не больше, чем учеников пришло по отметке учителя. Через 14 дней сверяем с анонимным опросом класса.</p>
+    <p><b>Первый замер:</b> <span class="need">нужно: N из M учеников, дата начала пилота</span></p>
+  </div>
+  <div class="phone" style="--w:330px; --h:440px; --y:130; left:1470px; top:250px"><img src="assets/code-ru.png" alt="Код встречи у родителя"></div>
+  <div class="chain" style="left:120px; top:800px; width:1680px">
+    <div><p>1–2 минуты родителя и до 5 минут учителя</p></div><i class="arr"></i>
+    <div><p>карта профессий класса и встречи по кворуму</p></div><i class="arr"></i>
+    <div><p>разговоры и визиты, подтверждённые кодом</p></div><i class="arr"></i>
+    <div><p>ученик знает, кем работают взрослые рядом</p></div><i class="arr"></i>
+    <div><p>выбор после 9 класса на реальных возможностях Актобе</p></div>
+  </div>
+  <p class="foot"><span>40 есік · Enigma №488</span><span>6 / 10</span></p>
+</section>
+
+<!-- 7. CustDev и тесты -->
+<section class="slide" id="s7">
+  <h1>Что сказали пользователи и что мы исправили</h1>
+  <div class="card" style="left:120px; top:250px; width:810px; height:720px">
+    <h2>Интервью и гипотезы</h2>
+    <p class="small"><span class="need">нужно: N интервью — ученики, родители, учитель</span></p>
+    <p class="small">«<span class="need">нужно: цитата ученика дословно</span>» <span class="muted">— ученик 9 класса</span></p>
+    <p class="small">«<span class="need">нужно: цитата родителя дословно</span>» <span class="muted">— родитель</span></p>
+    <ul class="small" style="margin-top:22px">
+      <li>H1 · ученики не знают профессий родителей одноклассников: <span class="need">нужно</span></li>
+      <li>H4 · родители готовы дать классу 15 минут в месяц: <span class="need">нужно</span></li>
+      <li>H6 · учителю хватит 5 минут на встречу: <span class="need">нужно</span></li>
+    </ul>
+  </div>
+  <div class="card" style="left:990px; top:250px; width:810px; height:720px">
+    <h2>Тесты с девятиклассниками</h2>
+    <table>
+      <tr><th>Задача</th><th>Справились</th><th>Время</th></tr>
+      <tr><td>Найти профессию «через колледж» и попросить разговор</td><td><span class="need">нужно</span></td><td><span class="need">нужно</span></td></tr>
+      <tr><td>Узнать время и место встречи</td><td><span class="need">нужно</span></td><td><span class="need">нужно</span></td></tr>
+      <tr><td>Ввести код и ответить на вопросы</td><td><span class="need">нужно</span></td><td><span class="need">нужно</span></td></tr>
+    </table>
+    <p class="small" style="margin-top:22px"><b>SUS:</b> <span class="need">нужно</span> <span class="muted">(цель 70+)</span></p>
+    <p class="small"><b>Исправили после раунда 1:</b> <span class="need">нужно: 3 проблемы и исправления</span></p>
+  </div>
+  <p class="foot"><span>Журналы без имён: docs/interviews.md, docs/testing.md, Excel — docs/journals.xlsx</span><span>7 / 10</span></p>
+</section>
+
+<!-- 8. Отличие -->
+<section class="slide" id="s8">
+  <h1>Чем «40 есік» отличается от того, что уже есть</h1>
+  <table style="left:120px; top:250px; width:1680px">
+    <tr><th style="width:470px">Решение</th><th style="width:560px">Что делает</th><th>Чего не хватает школьнику</th></tr>
+    <tr><td>«Мансап компасы», EduNavigator</td><td>тесты и описания профессий</td><td>живого человека из своего города</td></tr>
+    <tr><td>Enbek.kz, hh.kz, «Молодёжная практика»</td><td>вакансии и практика</td><td>они для взрослых, а не для 14–15-летних</td></tr>
+    <tr><td>Классный час «Профессии наших родителей»</td><td>учитель зовёт 1–2 родителей, класс слушает</td><td>выбирает учитель, результат не измеряется</td></tr>
+    <tr><td>Inspiring the Future, Великобритания</td><td>волонтёры приходят в школы</td><td>в Казахстане мы такого не нашли; волонтёров надо искать</td></tr>
+    <tr class="we"><td>40 есік</td><td>родители класса — сеть профессий города</td><td>ученик выбирает сам, результат подтверждён кодом</td></tr>
+  </table>
+  <div class="band" style="left:120px; top:800px; width:1680px">
+    <p>Взрослых не нужно искать: каждый класс сам приносит около 40 человек, а ссылку им присылает учитель, которому они доверяют. <span class="need">нужно: что из интервью подтверждает отличие</span></p>
+  </div>
+  <p class="foot"><span>40 есік · Enigma №488</span><span>8 / 10</span></p>
+</section>
+
+<!-- 9. Внедрение -->
+<section class="slide" id="s9">
+  <h1>Пилот бесплатный, город — до 150 тенге на ученика в год</h1>
+  <div style="left:120px; top:250px; width:900px" class="small">
+    <p><b class="acc">Кто:</b> школа пилотного класса <span class="need">нужно: название, с разрешения</span>, затем отдел образования г. Актобе — предложим ему городской запуск, согласия пока нет.</p>
+    <p><b class="acc">Сколько:</b> школе — 0 тенге, хватает бесплатных тарифов. Городу — Supabase Pro, $25 в месяц ≈ 11 733 тенге по курсу Нацбанка на 13.12.2026: около 141 000 тенге в год, меньше 150 тенге на ученика уже при 1 000 учеников.</p>
+    <p><b class="acc">Время людей:</b> родитель — 1–2 минуты на карточку, учитель — до 5 минут на встречу.</p>
+    <p><b class="acc">Стадия:</b> прототип с живой базой. <span class="need">нужно: пилот начат — дата</span></p>
+    <p class="muted" style="margin-top:26px">Риски: мало карточек — напомнить на родительском собрании; нет кворума — разговор при учителе уже по одному запросу.</p>
+  </div>
+  <div class="card" style="left:1100px; top:250px; width:700px">
+    <h2>План пилота на 30 дней</h2>
+    <div class="tl">
+      <b>День 0</b><span>учитель создаёт класс, ссылка уходит в чат</span>
+      <b>Дни 1–3</b><span>родители заполняют карточки</span>
+      <b>Дни 1–7</b><span>запросы учеников и первые разговоры</span>
+      <b>День 7</b><span>недельный замер</span>
+      <b>Дни 8–14</b><span>визиты на работу и задачи</span>
+      <b>День 14</b><span>главный замер, цель — 60%</span>
+      <b>Дни 15–30</b><span>второй класс из обычной школы, решение школы</span>
+    </div>
+  </div>
+  <p class="foot"><span>Подробный план: docs/pilot-30-days.md</span><span>9 / 10</span></p>
+</section>
+
+<!-- 10. Как устроено и команда -->
+<section class="slide" id="s10">
+  <h1>Как устроено и кто что сделал</h1>
+  <div class="card" style="left:120px; top:240px; width:620px; height:520px">
+    <h2>Как устроено</h2>
+    <ul class="small">
+      <li>PWA без фреймворков, около 43 КБ — быстро на недорогом Android</li>
+      <li>Supabase: правила доступа на всех таблицах, 22 серверные функции</li>
+      <li>29 автотестов; 5 испорченных правил тесты ловят все</li>
+      <li>зарплаты и аренда — БНС на 09.12.2026, 51 число сверено</li>
+    </ul>
+  </div>
+  <div class="card" style="left:770px; top:240px; width:520px; height:520px">
+    <h2>ИИ</h2>
+    <p class="small">В продукте ИИ нет: ребёнку нужен живой человек. Claude Code писал код и тесты по нашей механике, мы проверяли каждую функцию и цифру.</p>
+    <p class="small"><b>Поймали:</b> казахские даты «M12» — исправили и закрыли тестом; цифру «87%» без источника — убрали.</p>
+  </div>
+  <div class="card" style="left:1320px; top:240px; width:480px; height:520px">
+    <h2>Команда</h2>
+    <p class="small"><b>Жалгасхан, капитан</b> — интервью, тесты, опрос, школа, README и презентация</p>
+    <p class="small"><b>Асмир</b> — интерфейс, казахский и русский, офлайн</p>
+    <p class="small"><b>Ерсултан</b> — база, безопасность, автотесты</p>
+    <p class="small"><span class="need">нужно: подтвердить роли</span></p>
+  </div>
+  <div style="left:120px; top:800px; width:1680px; display:flex; gap:30px; align-items:center">
+    <a class="qr" href="https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo" style="width:170px; height:170px; flex:none"><svg viewBox="0 0 41 41" shape-rendering="crispEdges" aria-label="QR: демо 40 есік"><path fill="#1b2230" d="M4 4h7v1h-7zM13 4h2v1h-2zM17 4h1v1h-1zM20 4h1v1h-1zM22 4h3v1h-3zM27 4h1v1h-1zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM24 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h6v1h-6zM20 6h1v1h-1zM22 6h5v1h-5zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h3v1h-3zM18 7h4v1h-4zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h2v1h-2zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h3v1h-3zM27 8h1v1h-1zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM19 9h2v1h-2zM22 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h2v1h-2zM23 11h3v1h-3zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1zM26 12h3v1h-3zM30 12h5v1h-5zM4 13h2v1h-2zM12 13h2v1h-2zM16 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM23 13h2v1h-2zM27 13h1v1h-1zM30 13h2v1h-2zM33 13h2v1h-2zM36 13h1v1h-1zM6 14h2v1h-2zM9 14h2v1h-2zM12 14h4v1h-4zM19 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM32 14h1v1h-1zM34 14h2v1h-2zM5 15h4v1h-4zM11 15h1v1h-1zM13 15h3v1h-3zM18 15h1v1h-1zM20 15h1v1h-1zM24 15h5v1h-5zM32 15h4v1h-4zM5 16h1v1h-1zM9 16h3v1h-3zM16 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM32 16h2v1h-2zM35 16h1v1h-1zM4 17h2v1h-2zM7 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM15 17h2v1h-2zM18 17h3v1h-3zM22 17h2v1h-2zM27 17h1v1h-1zM29 17h3v1h-3zM34 17h3v1h-3zM5 18h1v1h-1zM7 18h2v1h-2zM10 18h4v1h-4zM17 18h1v1h-1zM21 18h2v1h-2zM24 18h1v1h-1zM26 18h1v1h-1zM29 18h2v1h-2zM32 18h1v1h-1zM35 18h1v1h-1zM4 19h3v1h-3zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM25 19h6v1h-6zM32 19h1v1h-1zM34 19h1v1h-1zM4 20h1v1h-1zM7 20h1v1h-1zM9 20h2v1h-2zM12 20h6v1h-6zM21 20h2v1h-2zM26 20h1v1h-1zM29 20h1v1h-1zM31 20h2v1h-2zM36 20h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM15 21h4v1h-4zM21 21h7v1h-7zM30 21h2v1h-2zM33 21h4v1h-4zM6 22h7v1h-7zM14 22h1v1h-1zM16 22h2v1h-2zM19 22h2v1h-2zM24 22h2v1h-2zM31 22h2v1h-2zM34 22h2v1h-2zM8 23h2v1h-2zM11 23h3v1h-3zM15 23h1v1h-1zM18 23h1v1h-1zM25 23h4v1h-4zM31 23h4v1h-4zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM14 24h3v1h-3zM20 24h2v1h-2zM26 24h1v1h-1zM31 24h3v1h-3zM36 24h1v1h-1zM4 25h1v1h-1zM9 25h1v1h-1zM13 25h3v1h-3zM19 25h1v1h-1zM21 25h3v1h-3zM25 25h3v1h-3zM30 25h2v1h-2zM33 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM6 26h3v1h-3zM10 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM19 26h2v1h-2zM24 26h1v1h-1zM26 26h1v1h-1zM30 26h1v1h-1zM32 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM7 27h2v1h-2zM11 27h2v1h-2zM18 27h2v1h-2zM23 27h3v1h-3zM29 27h2v1h-2zM32 27h3v1h-3zM4 28h1v1h-1zM7 28h2v1h-2zM10 28h2v1h-2zM13 28h3v1h-3zM18 28h2v1h-2zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h5v1h-5zM36 28h1v1h-1zM12 29h1v1h-1zM14 29h2v1h-2zM17 29h1v1h-1zM20 29h9v1h-9zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM13 30h1v1h-1zM18 30h2v1h-2zM21 30h1v1h-1zM25 30h1v1h-1zM27 30h2v1h-2zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h2v1h-2zM16 31h1v1h-1zM18 31h1v1h-1zM20 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM32 31h3v1h-3zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h3v1h-3zM17 32h3v1h-3zM22 32h2v1h-2zM26 32h1v1h-1zM28 32h6v1h-6zM35 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM16 33h2v1h-2zM19 33h2v1h-2zM22 33h2v1h-2zM26 33h4v1h-4zM32 33h1v1h-1zM35 33h2v1h-2zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h2v1h-2zM15 34h2v1h-2zM18 34h1v1h-1zM22 34h1v1h-1zM28 34h1v1h-1zM30 34h2v1h-2zM33 34h2v1h-2zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM20 35h1v1h-1zM25 35h1v1h-1zM29 35h2v1h-2zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h1v1h-1zM14 36h1v1h-1zM16 36h3v1h-3zM21 36h1v1h-1zM26 36h4v1h-4zM31 36h1v1h-1zM35 36h1v1h-1z"/></svg></a>
+    <div class="small">
+      <p><span class="muted">Живая версия и демо:</span> <a class="lnk" href="https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo">kassenovzhalgas-afk.github.io/40-esik/app/#/demo</a></p>
+      <p><span class="muted">Код, README и журналы:</span> <a class="lnk" href="https://github.com/kassenovzhalgas-afk/40-esik">github.com/kassenovzhalgas-afk/40-esik</a></p>
+    </div>
+  </div>
+  <p class="foot" style="top:1018px"><span>40 есік · Enigma №488 · Youthera Hackathon 2026</span><span>10 / 10</span></p>
+</section>
+
+<script>
+// 40 дверей на слайде 3: три «открыты» — запросы учеников.
+document.querySelector('#s3 .doors').innerHTML = Array.from({ length: 40 }, (_, i) => `<i class="${[9, 20, 30].includes(i) ? 'open' : ''}"></i>`).join('');
+// Типографика: короткие слова не остаются в конце строки, тире не начинает строку, числа и единицы не разрываются.
+(() => {
+  const SHORT = 'в|во|на|с|со|к|ко|у|о|об|от|до|по|за|из|без|для|при|про|над|под|и|а|но|не|ни|что|как|или|уже|все|это|их|его|её|ей';
+  const rules = [
+    [new RegExp(`(^|[\\s(«—])(${SHORT})\\s+`, 'giu'), '$1$2 '],
+    [/\s+—/g, ' —'],
+    [/(\d)\s(?=\d{3}(\D|$))/g, '$1 '],
+    [/(\d)\s(?=(₸|%|минут|дней|КБ|бит|учеников|человек|карточ|тенге))/gu, '$1 '],
+    [/(№|\$)\s/g, '$1 '],
+  ];
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = tw.nextNode());) {
+    if (n.parentElement.closest('script, style')) continue;
+    let v = n.nodeValue; for (let k = 0; k < 2; k++) for (const [re, to] of rules) v = v.replace(re, to); n.nodeValue = v;
+  }
+  // диапазоны «январь–сентябрь», «1–2» не разрываются на тире
+  const found = []; const tw2 = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = tw2.nextNode());) if (!n.parentElement.closest('script, style') && /[\p{L}\d]–[\p{L}\d]/u.test(n.nodeValue)) found.push(n);
+  for (const n of found) {
+    const frag = document.createDocumentFragment(); const re = /[\p{L}\d]+(?:–[\p{L}\d]+)+/gu; let last = 0; let m;
+    while ((m = re.exec(n.nodeValue))) {
+      frag.append(n.nodeValue.slice(last, m.index));
+      const s = document.createElement('span'); s.className = 'nw'; s.textContent = m[0]; frag.append(s); last = m.index + m[0].length;
+    }
+    frag.append(n.nodeValue.slice(last)); n.replaceWith(frag);
+  }
+})();
+</script>
+</body>
+</html>
