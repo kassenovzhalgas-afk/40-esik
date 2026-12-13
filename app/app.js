@@ -627,7 +627,7 @@ async function teacher(token) {
       <div class="mstats">
         <p class="eyebrow">${m.final ? t('t_metric_final') : esc(t('t_metric_day', { d: Math.min(14, n(m.day) + 1) }))}</p>
         <h3>${t('t_metric')}</h3>
-        <p class="goalline">${esc(t('t_goal', { g: goal }))}</p>
+        <p class="goalline">${esc(t('t_goal', { n: goal }))}</p>
         <ul>
           <li><b>${m.requesters}</b>${t('t_m_req')}</li>
           <li><b>${m.provisional}</b>${t('t_m_code')}</li>
@@ -836,7 +836,7 @@ async function parentCard(token) {
     <section class="mycard" style="--c:${color(k.sphere)}"><span class="mydoor">${ic(`s-${k.sphere}`)}</span>
       <div><b>${esc(prof(k.profession))}</b><small>${esc(sphere(k.sphere))} · ${esc(eduName(k.edu))}</small><span class="badge ${status[1]}">${t(status[0])}</span></div></section>
     <section class="card">
-      <div class="reqs-top"><div class="bignum">${rq.total}</div><div><b>${t('e_requests_title')}</b>${rq.pending ? `<small>${esc(t('e_requests_sub', { p: rq.pending }))}</small>` : ''}</div>${rq.pending ? seats(rq.pending) : ''}</div>
+      <div class="reqs-top"><div class="bignum">${rq.total}</div><div><b>${t('e_requests_title', { n: rq.total })}</b>${rq.pending ? `<small>${esc(t('e_requests_sub', { p: rq.pending }))}</small>` : ''}</div>${rq.pending ? seats(rq.pending) : ''}</div>
       ${rq.pending ? `<div class="row wrap fmt">${offers.filter((o) => n(rq[o])).map((o) => `<span class="badge">${ic(o)}${esc(offerName(o))} · ${n(rq[o])}</span>`).join('')}</div>` : ''}
       ${rq.quorum ? note('users', t('e_quorum'), 'ok') : ''}
     </section>

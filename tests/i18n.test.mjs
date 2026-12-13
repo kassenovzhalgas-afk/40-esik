@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DICTS, lang, formatWhen, KZ_MONTHS, schoolName, DEMO_SCHOOL } from '../app/i18n.js';
+import { DICTS, lang, setLang, t, ruPlural, formatWhen, KZ_MONTHS, schoolName, DEMO_SCHOOL } from '../app/i18n.js';
 import * as L from '../app/lists.js';
 
 const sorted = (o) => Object.keys(o).sort();
@@ -20,10 +20,33 @@ test('словари KZ и RU: одни и те же ключи', () => {
 test('тексты не пустые, подстановки {…} совпадают', () => {
   const kz = Object.fromEntries(texts(DICTS.kz));
   for (const [k, ru] of texts(DICTS.ru)) {
-    assert.ok(String(ru).trim(), `пустой RU: ${k}`);
-    assert.ok(String(kz[k] ?? '').trim(), `пустой KZ: ${k}`);
-    assert.deepEqual(vars(kz[k]), vars(ru), `подстановки в ${k}`);
+    // массив — три русские формы для «число + существительное», каждая со своими подстановками
+    const forms = Array.isArray(ru) ? ru : [ru];
+    if (Array.isArray(ru)) assert.equal(ru.length, 3, `три формы в ${k}`);
+    assert.ok(typeof kz[k] === 'string' && kz[k].trim(), `пустой KZ: ${k}`);
+    for (const f of forms) {
+      assert.ok(String(f).trim(), `пустой RU: ${k}`);
+      assert.deepEqual(vars(kz[k]), vars(f), `подстановки в ${k}`);
+    }
   }
+});
+
+test('русские формы после числа: 1 запрос, 3 запроса, 5 запросов; в казахском одна форма', () => {
+  const want = { 0: 2, 1: 0, 2: 1, 3: 1, 4: 1, 5: 2, 11: 2, 12: 2, 14: 2, 15: 2, 21: 0, 22: 1, 25: 2, 101: 0, 111: 2, 112: 2, 122: 1 };
+  for (const [n, f] of Object.entries(want)) assert.equal(ruPlural(Number(n)), f, `n = ${n}`);
+  const was = lang();
+  globalThis.document ??= { documentElement: {} };
+  try {
+    setLang('ru');
+    assert.equal(t('e_requests_title', { n: 1 }), 'запрос от учеников');
+    assert.equal(t('e_requests_title', { n: 3 }), 'запроса от учеников');
+    assert.equal(t('e_requests_title', { n: 12 }), 'запросов от учеников');
+    assert.equal(t('t_goal', { n: 21 }), 'Цель — 60%: 21 ученик');
+    assert.equal(t('t_goal', { n: 16 }), 'Цель — 60%: 16 учеников');
+    setLang('kz');
+    assert.equal(t('e_requests_title', { n: 3 }), 'оқушылардан сұраныс');
+    assert.equal(t('t_goal', { n: 21 }), 'Мақсат — 60%: 21 оқушы');
+  } finally { setLang(was); }
 });
 
 test("каждый ключ t('…') из app.js есть в обоих словарях", () => {

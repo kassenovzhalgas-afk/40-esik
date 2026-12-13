@@ -182,7 +182,7 @@ const kz = {
   t_students: 'Оқушы',
   t_metric: 'Сынып метрикасы',
   t_metric_main: '{n} ішінен {x}',
-  t_goal: 'Мақсат — 60%: {g} оқушы',
+  t_goal: 'Мақсат — 60%: {n} оқушы',
   t_metric_day: '14 күннің {d}-күні',
   t_metric_final: 'Метриканың қорытынды суреті',
   t_m_req: 'сұрады',
@@ -526,7 +526,7 @@ const ru = {
   t_students: 'Учеников',
   t_metric: 'Метрика класса',
   t_metric_main: '{x} из {n}',
-  t_goal: 'Цель — 60%: {g} учеников',
+  t_goal: ['Цель — 60%: {n} ученик', 'Цель — 60%: {n} ученика', 'Цель — 60%: {n} учеников'],
   t_metric_day: 'день {d} из 14',
   t_metric_final: 'Итоговый снимок метрики',
   t_m_req: 'запросили',
@@ -610,7 +610,7 @@ const ru = {
   p_secret: 'По этой ссылке видны запросы и можно изменить карточку. Сохраните её.',
   p_open_card: 'Открыть мою карточку',
   e_title: 'Моя карточка №{n}',
-  e_requests_title: 'запросов от учеников',
+  e_requests_title: ['запрос от учеников', 'запроса от учеников', 'запросов от учеников'],
   e_requests_sub: 'ждут встречи: {p}',
   e_quorum: 'Группа собрана — предложите время.',
   e_small: 'Пока меньше трёх — только разговор при учителе, в школе или по видео.',
@@ -701,8 +701,15 @@ export function setLang(l) {
   try { localStorage.setItem('lang', current); } catch {}
   document.documentElement.lang = current === 'kz' ? 'kk' : 'ru';
 }
+// Русское «число + существительное» — три формы: 1 запрос, 3 запроса, 5 запросов (11–14 — как 5).
+// В словаре такой текст — массив из трёх форм, форму выбирает vars.n. В казахском после числа одна форма — строка.
+export const ruPlural = (n) => {
+  const m = Math.abs(Math.trunc(n)) % 100, d = m % 10;
+  return d === 1 && m !== 11 ? 0 : d >= 2 && d <= 4 && (m < 12 || m > 14) ? 1 : 2;
+};
 export function t(key, vars = {}) {
-  const s = DICTS[current][key] ?? DICTS.ru[key] ?? key;
+  let s = DICTS[current][key] ?? DICTS.ru[key] ?? key;
+  if (Array.isArray(s)) s = s[ruPlural(Number(vars.n) || 0)];
   return String(s).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
 }
 export function terr(code) {

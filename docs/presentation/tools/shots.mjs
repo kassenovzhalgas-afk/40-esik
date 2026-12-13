@@ -25,15 +25,28 @@ const go = async (hash) => { await ev(`location.hash = ${JSON.stringify(hash)}`)
 const click = async (sel) => { const r = await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`); await sleep(900); if (!r) throw new Error('нет элемента ' + sel); };
 // прокрутить так, чтобы элемент оказался сразу под шапкой
 const scrollTo = async (sel) => { await ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('нет ${sel}'); e.scrollIntoView({ block: 'start' }); const h = document.querySelector('header')?.getBoundingClientRect().height || 0; const sc = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowY) && p.scrollHeight > p.clientHeight) return p; } return document.scrollingElement; }; const c = sc(e); c.scrollTop -= (c === document.scrollingElement ? h + 8 : 8); return true; })()`); await sleep(400); };
-// Что реально видно: верхний элемент в точках по вертикали (оверлеи учитываются) → «y: текст», для кадрирования.
-const PROFILE = `(() => { const rows = []; let last = '';
-  for (let y = 2; y < innerHeight; y += 22) { const el = document.elementFromPoint(120, y); if (!el) continue;
-    const box = el.closest('p, h1, h2, h3, h4, button, a, label, li, td, tr, .tag, .num, .prof, header, form, [id], [class]') || el;
-    const t = ((box.innerText || box.value || '').trim().split('\\n')[0] || '[' + box.tagName.toLowerCase() + '.' + (box.className || '') + ']').slice(0, 60);
-    if (t !== last) { rows.push(y + ': ' + t); last = t; } }
-  return rows; })()`;
+// Что реально видно, с точными границами — по ним выбирают кадр (--y) в presentation.html:
+//   «верх–низ: текст» — блок со своим текстом; «▭ верх–низ: тег.класс» — плашка со своим фоном шире 300 px.
+// Перекрытое оверлеем или нижней панелью не попадает: проверка elementFromPoint в середине блока.
+const PROFILE = `(() => {
+  const H = innerHeight, out = [];
+  const seen = (el, r) => { const y = (Math.max(r.top, 0) + Math.min(r.bottom, H)) / 2, x = r.left + Math.min(r.width / 2, 24);
+    const hit = document.elementFromPoint(x, y); return !!hit && (hit === el || el.contains(hit) || hit.contains(el)); };
+  for (const el of document.body.querySelectorAll('*')) {
+    const r = el.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.bottom <= 0 || r.top >= H) continue;
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').replace(/\\s+/g, ' ').trim();
+    const bg = getComputedStyle(el).backgroundColor; const solid = bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
+    if (own && seen(el, r)) out.push([Math.round(r.top), Math.round(r.bottom), own.slice(0, 50)]);
+    else if (!own && solid && r.width >= 300 && r.height >= 40 && seen(el, r))
+      out.push([Math.round(r.top), Math.round(r.bottom), '▭ ' + el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : '')]);
+  }
+  out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return out.map(([a, b, t]) => a + '–' + b + ': ' + t);
+})()`;
 const profiles = {};
 const shot = async (name) => {
+  // всплывающее уведомление живёт 3,5 с — ждём, пока скроется, чтобы не закрывало экран
+  for (let i = 0; i < 40 && (await ev(`(() => { const t = document.querySelector('#toast'); return !!t && !t.hidden; })()`)); i++) await sleep(150);
   await sleep(300);
   const r = await send('Page.captureScreenshot', { format: 'png' });
   writeFileSync(join(OUT, name + '.png'), Buffer.from(r.result.data, 'base64'));

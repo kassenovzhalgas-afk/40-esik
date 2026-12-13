@@ -2,7 +2,7 @@
 import { LocalApi, uuid } from './local.js';
 import { DEMO_SCHOOL } from './i18n.js';
 
-const KEY = 'demo_state_v1';
+const KEY = 'demo_state_v2'; // v2: демо-классы 11 «А» и 11 «Б»; старое состояние с 9 классами пересоздаётся
 
 const CARDS = [
   // класс 11 «А»
