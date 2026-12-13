@@ -1,0 +1,14 @@
+{
+  "name": "40-esik",
+  "version": "0.1.0",
+  "private": true,
+  "description": "40 есік — родители одноклассников открывают девятиклассникам Актобе профессии города",
+  "type": "module",
+  "scripts": {
+    "dict": "node tools/gen-dict.mjs",
+    "test": "node tools/gen-dict.mjs && node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}
