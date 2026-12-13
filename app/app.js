@@ -51,10 +51,11 @@ function localInput(ms) {
 }
 
 // У каждой сферы свой цвет двери и свой значок (значки — в index.html, #i-s-…). Белый текст читается на всех.
+// цвета сфер — приглушённые краски дверей во дворе; белый текст на каждом — контраст не ниже 4,5:1
 const COLORS = {
-  mining: '#a3441b', industry: '#3a47b0', energy: '#9a6700', construction: '#c0392b', transport: '#1c6fa8', it: '#6339c9',
-  finance: '#157a50', health: '#c2334f', education: '#0e7f76', state: '#283b78', professional: '#7a3e9e', trade: '#b04f00',
-  service: '#a61e6e', agro: '#4a7614', creative: '#b4366f', business: '#3d4859',
+  mining: '#8b4a2b', industry: '#3e5770', energy: '#86651c', construction: '#a4432e', transport: '#2c6183', it: '#4b4f86',
+  finance: '#2e6a50', health: '#a33a47', education: '#2a6b66', state: '#34456a', professional: '#6b4a7a', trade: '#965821',
+  service: '#8a3a5c', agro: '#536d29', creative: '#984563', business: '#4b4f56',
 };
 const color = (id) => COLORS[id] || COLORS.business;
 const ic = (id, cls = '') => `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -100,13 +101,19 @@ async function share(text) {
   if (navigator.share) { try { await navigator.share({ text }); return; } catch {} }
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
-function shareBox(label, text, { warn = '', icon = 'link' } = {}) {
-  return `<div class="share"><div class="share-h">${ic(icon)}<span>${esc(label)}</span></div>
+function shareBox(label, text, { warn = '', icon = 'link', main = false, hint = '' } = {}) {
+  const copyBtn = `<button class="btn sm${main ? ' ghost' : ''}" data-a="copy" data-text="${esc(text)}">${ic('copy')}${t('copy')}</button>`;
+  const shareBtn = `<button class="btn sm ${main ? 'gold' : 'ghost'}" data-a="share" data-text="${esc(text)}">${ic('share')}${t(main ? 'share_self' : 'share')}</button>`;
+  return `<div class="share${main ? ' main' : ''}"><div class="share-h">${ic(icon)}<span>${esc(label)}</span></div>
+    ${hint ? `<p class="share-hint">${esc(hint)}</p>` : ''}
     <p class="share-t">${esc(text)}</p>
-    <div class="row wrap"><button class="btn sm" data-a="copy" data-text="${esc(text)}">${ic('copy')}${t('copy')}</button>
-    <button class="btn sm ghost" data-a="share" data-text="${esc(text)}">${ic('share')}${t('share')}</button></div>
+    <div class="row wrap">${main ? shareBtn + copyBtn : copyBtn + shareBtn}</div>
     ${warn ? note('alert', warn, 'warn') : ''}</div>`;
 }
+// одно сообщение со всеми ссылками класса — учитель отправляет его себе и больше ничего не теряет
+const teacherPack = (cls, code, tok, parent, psych) => t('teacher_pack', {
+  cls, code, teacher: absLink(`t/${tok}`), parents: absLink(`p/${parent}`), students: absLink(`c/${code}`), psych: absLink(`s/${psych}`),
+});
 
 // ───────── доступ к API ─────────
 
@@ -169,7 +176,7 @@ function view(html, { stage = '', wide = false, dark = false } = {}) {
 }
 function fail(e) {
   if (e.message === 'no_server') {
-    view(empty('door', t('no_server'), '', `<a class="btn gold" href="#/demo">${ic('spark')}${t('demo_jury')}</a>`));
+    view(empty('door', t('no_server'), '', `<a class="btn gold" href="#/demo">${ic('eye')}${t('demo_jury')}</a>`));
     return;
   }
   const off = e instanceof OfflineError;
@@ -198,16 +205,12 @@ function closeSheet(now = false) {
 
 // ───────── главная ─────────
 
-// Фасад: 40 дверей — примерно столько взрослых рядом с одним классом. Часть светится, часть иногда загорается.
+// Фасад: 40 дверей — примерно столько взрослых рядом с одним классом. Покрашенные — родители, которые уже открыли свою дверь.
 const LIT = [1, 4, 6, 9, 12, 15, 17, 20, 22, 27, 29, 31, 34, 38];
-const BLINK = [2, 11, 25, 36];
+const PAINT = ['health', 'industry', 'education', 'trade', 'transport', 'agro', 'construction', 'it', 'finance', 'mining', 'service', 'state', 'energy', 'creative'];
 function facade() {
   let k = 0;
-  return Array.from({ length: 40 }, (_, i) => {
-    if (LIT.includes(i)) return `<i class="on" style="--k:${k++}"></i>`;
-    if (BLINK.includes(i)) return `<i class="blink" style="--k:${BLINK.indexOf(i) * 2 + 1}"></i>`;
-    return '<i></i>';
-  }).join('');
+  return Array.from({ length: 40 }, (_, i) => (LIT.includes(i) ? `<i class="on" style="--k:${k};--c:${color(PAINT[k++ % PAINT.length])}"></i>` : '<i></i>')).join('');
 }
 const strip = (lit) => Array.from({ length: 40 }, (_, i) => (i < lit ? `<i class="on" style="--k:${i}"></i>` : '<i></i>')).join('');
 const menuRow = (to, icon, title, sub = '') => `<a href="${to}">${mi(icon)}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ic('chev', 'chev')}</a>`;
@@ -227,7 +230,7 @@ async function home() {
         <small>${t('home_code_hint')}</small>
       </form>
       ${code ? `<a class="btn glass wide" href="${href(`c/${esc(code)}`)}">${ic('door')}${t('my_class_map')} · ${esc(code)}</a>` : ''}
-      <a class="btn glass wide" href="#/demo/student">${ic('spark')}${t('demo_jury')}</a>
+      <a class="btn glass wide" href="#/demo/student">${ic('eye')}${t('demo_jury')}</a>
     </div>
   </div></section>`;
   view(`
@@ -486,7 +489,7 @@ function ticket(q) {
 function reflectionForm(meetingId) {
   const pills = (nm, opts, pre) => `<div class="pills">${opts.map((o, i) => `<label><input type="radio" name="${nm}" value="${o}"${i === 0 ? ' required' : ''}><span>${esc(t(`${pre}_${o}`))}</span></label>`).join('')}</div>`;
   return `<form class="refl" data-a="refl" data-m="${meetingId}">
-    <h4>${ic('spark')}${t('refl_title')}</h4>
+    <h4>${ic('edit')}${t('refl_title')}</h4>
     <p class="q">${t('refl_surprise')}</p>${pills('surprise', ['salary', 'path', 'work', 'in_aktobe', 'nothing'], 's')}
     <p class="q">${t('refl_next')}</p>${pills('next', ['task', 'visit', 'other_prof', 'nothing'], 'n')}
     <p class="q">${t('refl_interest')}</p>
@@ -506,7 +509,7 @@ async function me() {
     ${queued ? note('wifioff', t('queue_n', { n: queued }), 'warn') : ''}
     ${r.requests.length ? r.requests.map(ticket).join('')
       : empty('ticket', t('me_empty_title'), t('me_empty'), `<a class="btn gold" href="${mapLink}">${ic('door')}${t('me_open_map')}</a>`)}
-    ${path.length ? `<h2 class="h-sec">${ic('spark')}${t('my_path')}</h2>
+    ${path.length ? `<h2 class="h-sec">${ic('pin')}${t('my_path')}</h2>
       <div class="mypath">${path.map((p) => `<div class="pathcard"><b>${esc(prof(p.profession))}</b>
         <span class="stars-ro" role="img" aria-label="${p.interest}/5">${[1, 2, 3, 4, 5].map((v) => ic('star', v <= p.interest ? 'on' : '')).join('')}</span>
         <div class="tags">${p.surprise !== 'nothing' ? `<span class="tag">${esc(t(`s_${p.surprise}`))}</span>` : ''}<span class="tag">${esc(t(`n_${p.next}`))}</span></div></div>`).join('')}</div>
@@ -564,10 +567,12 @@ async function newClass() {
     if (!S.demo) remember({ kind: 'teacher', token: r.teacher_token, cls });
     view(`<div class="done-h">${mi('checkc', 'xl ok')}<h1>${t('created_title')}</h1><p class="sub">${esc(cls)}</p></div>
       <div class="pass"><small>${t('created_code')}</small><div class="bigcode">${esc(r.code)}</div></div>
-      ${shareBox(t('link_parents'), t('parents_text', { cls, link: absLink(`p/${r.parent_token}`) }), { icon: 'home' })}
-      ${shareBox(t('link_students'), t('students_text', { code: r.code, link: absLink(`c/${r.code}`) }), { icon: 'users' })}
-      ${shareBox(t('link_psych'), absLink(`s/${r.psych_token}`), { icon: 'shield' })}
-      ${shareBox(t('link_teacher'), absLink(`t/${r.teacher_token}`), { warn: t('link_teacher_warn'), icon: 'key' })}
+      <ol class="launch">
+        <li>${shareBox(t('created_step1'), teacherPack(cls, r.code, r.teacher_token, r.parent_token, r.psych_token), { icon: 'key', main: true, hint: t('created_step1_hint'), warn: t('created_step1_warn') })}</li>
+        <li>${shareBox(t('created_step2'), t('parents_text', { cls, link: absLink(`p/${r.parent_token}`) }), { icon: 'home' })}</li>
+        <li>${shareBox(t('created_step3'), t('students_text', { code: r.code, link: absLink(`c/${r.code}`) }), { icon: 'users' })}</li>
+        <li>${shareBox(t('created_step4'), absLink(`s/${r.psych_token}`), { icon: 'shield' })}</li>
+      </ol>
       <a class="btn gold wide" href="${href(`t/${r.teacher_token}`)}">${t('open_dashboard')}${ic('arrow')}</a>`);
   };
 }
@@ -593,7 +598,7 @@ async function teacher(token) {
   const todo = newCards.length + proposed.length + withReq.length + (openC ? 1 : 0);
   const cardTitle = (k) => `${t('card_n', { n: k.number })} ${prof(k.profession)}`;
   const cardSub = (k) => [sphere(k.sphere), eduName(k.edu), k.institution ? name(byId(L.INSTITUTIONS, k.institution)) : '', t(`v_${k.visibility}`)].filter(Boolean).join(' · ');
-  const fwd = (k) => t('t_forward_text', { n: k.number, prof: prof(k.profession), k: k.pending });
+  const fwd = (k) => t('t_forward_text', { n: k.number, prof: prof(k.profession), k: k.pending, link: base() });
   const meetTitle = (x) => `${t('card_n', { n: x.card_number })} ${prof(x.profession)}`;
   const meetSub = (x) => `${when(x.starts_at)} · ${placeName(x.place)} · ${offerName(x.format)}`;
   const R = 52;
@@ -663,6 +668,8 @@ async function teacher(token) {
         ${k.approved ? `<button class="iconbtn line" data-a="${k.hidden ? 'unhide' : 'hide'}" data-id="${k.id}" aria-label="${esc(k.hidden ? t('unhide') : t('hide'))}" title="${esc(k.hidden ? t('unhide') : t('hide'))}">${ic(k.hidden ? 'eye' : 'eyeoff')}</button>` : ''}</div>`).join('')}
     </div></details>
     <details class="fold"><summary>${t('t_links_title')}${ic('chevd', 'chev')}</summary><div class="fold-b">
+      ${links.parent && links.psych ? shareBox(t('created_step1'), teacherPack(clsName(c), c.code, token, links.parent, links.psych), { icon: 'key', main: true, warn: t('created_step1_warn') })
+        : note('alert', t('t_links_elsewhere'), 'warn')}
       ${links.parent ? shareBox(t('link_parents'), t('parents_text', { cls: clsName(c), link: absLink(`p/${links.parent}`) }), { icon: 'home' }) : ''}
       ${shareBox(t('link_students'), t('students_text', { code: c.code, link: absLink(`c/${c.code}`) }), { icon: 'users' })}
       ${links.psych ? shareBox(t('link_psych'), absLink(`s/${links.psych}`), { icon: 'shield' }) : ''}
@@ -1001,7 +1008,13 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   const f = e.target;
   const fn = S.actions[f.dataset.a];
-  if (fn) { e.preventDefault(); Promise.resolve(fn(f, e)).catch(fail); }
+  if (!fn) return;
+  e.preventDefault();
+  if (f.dataset.busy) return; // второе нажатие, пока первое ещё идёт по сети
+  f.dataset.busy = '1';
+  const btns = [...f.querySelectorAll('button')];
+  btns.forEach((b) => { b.disabled = true; });
+  Promise.resolve(fn(f, e)).catch(fail).finally(() => { delete f.dataset.busy; btns.forEach((b) => { b.disabled = false; }); });
 });
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
