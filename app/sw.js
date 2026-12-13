@@ -1,5 +1,5 @@
 // 40 есік — офлайн: оболочка приложения и демо-класс кэшируются при первом открытии.
-const CACHE = '40esik-v3';
+const CACHE = '40esik-v4';
 const SHELL = ['./', './index.html', './style.css', './app.js', './i18n.js', './lists.js', './api.js', './config.js',
   './data.js', './local.js', './demo.js', './icon.svg', './icon-192.png', './manifest.webmanifest'];
 

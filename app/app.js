@@ -255,14 +255,14 @@ function numbersBlock(sphereId) {
       <tr><td>${t('city_aktobe_region')}</td><td>${tg(w.aktobe)}</td></tr>
       <tr><td>${t('city_astana')}</td><td>${tg(w.astana)}</td></tr>
       <tr><td>${t('city_almaty')}</td><td>${tg(w.almaty)}</td></tr></table>
-      <p class="src">${esc(t('numbers_src', { src: WAGES.src }))}</p>`;
+      <p class="src">${esc(t('numbers_src', { src: name(WAGES.src) }))}</p>`;
   }
   if (RENT) {
     html += `<p><b>${t('numbers_rent')}</b></p><table class="nums">
       <tr><td>${t('city_aktobe')}</td><td>${tg(RENT.aktobe)}</td></tr>
       <tr><td>${t('city_astana')}</td><td>${tg(RENT.astana)}</td></tr>
       <tr><td>${t('city_almaty')}</td><td>${tg(RENT.almaty)}</td></tr></table>
-      <p class="src">${esc(t('numbers_src', { src: RENT.src }))}</p>`;
+      <p class="src">${esc(t('numbers_src', { src: name(RENT.src) }))}</p>`;
   }
   return `${html}</div>`;
 }
