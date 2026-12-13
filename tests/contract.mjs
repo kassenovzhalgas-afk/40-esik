@@ -26,7 +26,7 @@ async function err(p, code, what = '') {
 }
 
 let schoolN = 0;
-async function newClass(api, { school, grade = 9, letter = 'A', students = 25 } = {}) {
+async function newClass(api, { school, grade = 11, letter = 'A', students = 25 } = {}) {
   return ok(api.call('create_class', {
     p_school: school || `Школа ${++schoolN} ${randomUUID().slice(0, 6)}`, p_grade: grade, p_letter: letter,
     p_lang: 'ru', p_students: students,
@@ -62,10 +62,10 @@ async function readyMeeting(api, cls, card, devices, { place = 'school', format 
 
 export const SCENARIOS = {
   async classAndLinks(api) {
-    await err(api.call('create_class', { p_school: ' ', p_grade: 9 }), 'bad_school');
+    await err(api.call('create_class', { p_school: ' ', p_grade: 11 }), 'bad_school');
     await err(api.call('create_class', { p_school: 'Школа', p_grade: 4 }), 'bad_grade');
-    await err(api.call('create_class', { p_school: 'Школа', p_grade: 9, p_students: 61 }), 'bad_students');
-    await err(api.call('create_class', { p_school: 'Школа', p_grade: 9, p_letter: 'ABCD' }), 'bad_letter');
+    await err(api.call('create_class', { p_school: 'Школа', p_grade: 11, p_students: 61 }), 'bad_students');
+    await err(api.call('create_class', { p_school: 'Школа', p_grade: 11, p_letter: 'ABCD' }), 'bad_letter');
     const c = await newClass(api, { school: 'Гимназия №1', students: 25 });
     assert.match(c.code, /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/);
     for (const t of [c.teacher_token, c.parent_token, c.psych_token]) assert.match(t, /^[0-9a-f]{40}$/);
@@ -76,7 +76,7 @@ export const SCENARIOS = {
     assert.equal(d.class.letter, 'A');
     assert.deepEqual(d.cards, []);
     const info = await ok(api.call('parent_class_info', { p_parent_token: c.parent_token }));
-    assert.equal(info.class.grade, 9);
+    assert.equal(info.class.grade, 11);
     assert.equal(info.class.school, 'Гимназия №1');
     await err(api.call('parent_class_info', { p_parent_token: c.teacher_token }), 'bad_token');
     // новая родительская ссылка: старая перестаёт работать
@@ -153,10 +153,10 @@ export const SCENARIOS = {
 
   async visibilityAndKAnonymity(api) {
     const school = `Школа-лицей ${randomUUID().slice(0, 6)}`;
-    const A = await newClass(api, { school, grade: 9, letter: 'А' });
-    const B = await newClass(api, { school: school.toUpperCase() + ' ', grade: 9, letter: 'Б' });
+    const A = await newClass(api, { school, grade: 11, letter: 'А' });
+    const B = await newClass(api, { school: school.toUpperCase() + ' ', grade: 11, letter: 'Б' });
     const C = await newClass(api, { school, grade: 10 });
-    const Dc = await newClass(api, { school: `Другая школа ${randomUUID().slice(0, 6)}`, grade: 9 });
+    const Dc = await newClass(api, { school: `Другая школа ${randomUUID().slice(0, 6)}`, grade: 11 });
     const cls = await newCard(api, A, { visibility: 'class' });
     const par = await newCard(api, A, { visibility: 'parallel' });
     const sch = await newCard(api, A, { visibility: 'school' });

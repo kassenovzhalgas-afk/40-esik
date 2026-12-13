@@ -15,8 +15,8 @@ const shape = (x) => {
 async function script(api) {
   const out = [];
   const call = async (fn, args) => { const r = await api.call(fn, args); out.push([fn, r]); return r; };
-  const A = await call('create_class', { p_school: 'Школа №5', p_grade: 9, p_letter: 'а', p_lang: 'kz', p_students: 24 });
-  const B = await call('create_class', { p_school: 'школа № 5', p_grade: 9, p_letter: 'б', p_students: 20 });
+  const A = await call('create_class', { p_school: 'Школа №5', p_grade: 11, p_letter: 'а', p_lang: 'kz', p_students: 24 });
+  const B = await call('create_class', { p_school: 'школа № 5', p_grade: 11, p_letter: 'б', p_students: 20 });
   await call('parent_class_info', { p_parent_token: A.parent_token });
   const cards = [];
   for (let i = 0; i < 5; i++) {

@@ -5,7 +5,7 @@ import { DEMO_SCHOOL } from './i18n.js';
 const KEY = 'demo_state_v1';
 
 const CARDS = [
-  // класс 9 «А»
+  // класс 11 «А»
   ['A', { sphere: 'industry', profession: 'process_engineer', edu: 'university', institution: 'aru_zhubanov', work_place: 'city', employer: 'large', income: 'i4', offers: ['talk', 'visit', 'task'] }],
   ['A', { sphere: 'health', profession: 'nurse', edu: 'college', institution: 'col_medical', work_place: 'city', employer: 'school_hospital', income: 'i2', offers: ['talk', 'visit'] }],
   ['A', { sphere: 'mining', profession: 'oil_operator', edu: 'college', institution: 'col_kandyagash', work_place: 'region', employer: 'large', income: 'i4', offers: ['talk', 'visit'] }],
@@ -16,7 +16,7 @@ const CARDS = [
   ['A', { sphere: 'finance', profession: 'accountant', edu: 'college_university', institution: 'baishev', work_place: 'city', employer: 'small', income: 'i3', offers: ['talk', 'task'] }],
   ['A', { sphere: 'state', profession: 'firefighter', edu: 'college', institution: 'col_kz_other', studied_away: true, returned: true, work_place: 'city', employer: 'state', income: 'i2', offers: ['talk', 'visit'] }],
   ['A', { sphere: 'industry', profession: 'metallurgist', edu: 'university', institution: 'univ_kz_other', studied_away: true, returned: true, work_place: 'city', employer: 'large', income: 'i4', offers: ['talk', 'visit'] }],
-  // 9 «Б» той же школы: карточки открыты всей школе или городу
+  // 11 «Б» той же школы: карточки открыты всей школе или городу
   ['B', { sphere: 'it', profession: 'developer', edu: 'university', institution: 'univ_kz_other', studied_away: true, returned: true, work_place: 'remote', employer: 'small', income: 'i5', offers: ['talk', 'task'], visibility: 'school' }],
   ['B', { sphere: 'construction', profession: 'architect', edu: 'university', institution: 'univ_kz_other', studied_away: true, returned: true, work_place: 'city', employer: 'small', income: 'i3', offers: ['talk', 'task'], visibility: 'city' }],
   ['B', { sphere: 'industry', profession: 'electrician', edu: 'college', institution: 'col_industrial_prof', work_place: 'city', employer: 'large', income: 'i3', offers: ['talk', 'task'], visibility: 'school' }],
@@ -28,8 +28,8 @@ const CARDS = [
 async function seed(lang) {
   const api = new LocalApi();
   const school = DEMO_SCHOOL[lang] || DEMO_SCHOOL.ru;
-  const A = await api.call('create_class', { p_school: school, p_grade: 9, p_letter: 'А', p_lang: lang, p_students: 26 });
-  const B = await api.call('create_class', { p_school: school, p_grade: 9, p_letter: 'Б', p_lang: lang, p_students: 24 });
+  const A = await api.call('create_class', { p_school: school, p_grade: 11, p_letter: 'А', p_lang: lang, p_students: 26 });
+  const B = await api.call('create_class', { p_school: school, p_grade: 11, p_letter: 'Б', p_lang: lang, p_students: 24 });
   const cls = { A, B };
   const cards = {};
   for (const [c, card] of CARDS) {

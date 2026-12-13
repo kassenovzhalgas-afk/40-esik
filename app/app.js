@@ -547,7 +547,7 @@ async function newClass() {
     <form class="card" data-a="create_class">
       <label class="field"><span>${t('new_school')}</span><input name="school" required minlength="2" maxlength="80" placeholder="${esc(t('new_school_ph'))}"></label>
       <div class="row" style="align-items:start">
-        <label class="field" style="flex:1"><span>${t('new_grade')}</span><select name="grade">${[5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option${g === 9 ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
+        <label class="field" style="flex:1"><span>${t('new_grade')}</span><select name="grade">${[5, 6, 7, 8, 9, 10, 11, 12].map((g) => `<option${g === 11 ? ' selected' : ''}>${g}</option>`).join('')}</select></label>
         <label class="field" style="flex:1"><span>${t('new_letter')}</span><input name="letter" maxlength="3" placeholder="А"></label>
         <label class="field" style="flex:1.2"><span>${t('new_students')}</span><input name="students" type="number" min="0" max="60" value="25" inputmode="numeric"></label>
       </div>

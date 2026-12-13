@@ -15,7 +15,7 @@ test('sql: публичный ключ не читает и не пишет та
   const api = await makeSqlApi();
   const { db } = api;
   try {
-    const c = await api.call('create_class', { p_school: 'Школа', p_grade: 9 });
+    const c = await api.call('create_class', { p_school: 'Школа', p_grade: 11 });
     await api.call('create_card', { p_parent_token: c.parent_token, p_card: CARD, p_consent: true });
     const asAnon = (sql) => db.transaction(async (tx) => { await tx.exec('set local role anon'); return tx.query(sql); });
     for (const t of ['classes', 'cards', 'meetings', 'requests', 'code_attempts', 'confirmations', 'reflections', 'complaints']) {
@@ -53,7 +53,7 @@ test('sql: код встречи не уходит наружу ни одной 
   const api = await makeSqlApi();
   try {
     const { db } = api;
-    const c = await api.call('create_class', { p_school: 'Школа', p_grade: 9 });
+    const c = await api.call('create_class', { p_school: 'Школа', p_grade: 11 });
     const k = await api.call('create_card', { p_parent_token: c.parent_token, p_card: CARD, p_consent: true });
     await api.call('teacher_card', { p_token: c.teacher_token, p_card_id: k.card_id, p_action: 'approve' });
     const d = '11111111-1111-4111-8111-111111111111';
