@@ -386,24 +386,56 @@ function guessQuiz() {
   const stage = `<section class="stage map"><div class="stage-in">
     <p class="eyebrow">${t('guess_eyebrow')}</p><h1>${t('guess_title')}</h1>
     <p class="stage-sub">${esc(t('guess_lead', { n: N }))}</p></div></section>`;
+  // Ползунка не видно, пока ученик не нажал на шкалу: середина шкалы не подсказывает ответ,
+  // а «Проверить» без ответа на все три вопроса не отправляет в итог класса значения по умолчанию.
   view(`<form class="card guess" data-a="guess_send" novalidate>
       ${GQ.map((q, i) => `<fieldset class="gq"><legend><span class="gnum">${i + 1}</span><span class="gq-t">${t(`guess_q_${q}`)}</span></legend>
-        <div class="gpeople" aria-hidden="true">${people(start, N)}</div>
-        <div class="grange"><input type="range" name="${q}" min="0" max="${N}" step="1" value="${start}" data-input="guess_move" aria-label="${esc(t(`q_${q}`))}">
-          <output>${esc(t('of_n', { x: start, n: N }))}</output></div>
+        <div class="gpeople" aria-hidden="true">${people(0, N)}</div>
+        <div class="grange"><input type="range" class="untouched" name="${q}" min="0" max="${N}" step="1" value="${start}" style="--p:${((100 * start) / N).toFixed(1)}%" data-input="guess_move" aria-label="${esc(t(`q_${q}`))}">
+          <output>${esc(t('of_n', { x: '?', n: N }))}</output></div>
+        <p class="gneed">${t('guess_need')}</p>
       </fieldset>`).join('')}
       <button class="btn gold wide">${ic('eye')}${t('guess_go')}</button>
       <p class="gpriv">${ic('shield')}<span>${t('guess_private')}</span></p>
     </form>
     <button class="linkbtn gskip" data-a="guess_skip">${t('guess_skip')}${ic('arrow')}</button>`, { stage });
+  // Пока палец или мышь держат шкалу, классы не меняем: смена стиля ползунка посреди перетаскивания
+  // в Chrome обрывает перетаскивание (проверено). Ползунок появляется, когда шкалу отпустили.
+  let held = null;
   S.actions.guess_move = (el) => {
     const v = Number(el.value);
     const fs = el.closest('.gq');
+    if (held !== el) {
+      el.classList.remove('untouched');
+      fs.classList.remove('need');
+    }
+    el.style.setProperty('--p', `${((100 * v) / N).toFixed(1)}%`);
     fs.querySelectorAll('.gpeople i').forEach((x, i) => x.classList.toggle('on', i < v));
     fs.querySelector('output').textContent = t('of_n', { x: v, n: N });
   };
+  // отпустили шкалу — ответ выбран, даже если нажали ровно туда, где стоял невидимый ползунок (тогда нет события input)
+  $('form.guess').addEventListener('pointerdown', (e) => {
+    if (!e.target.matches?.('.grange input')) return;
+    const el = e.target;
+    held = el;
+    const letGo = () => {
+      document.removeEventListener('pointerup', letGo);
+      document.removeEventListener('pointercancel', letGo);
+      held = null;
+      if (el.isConnected) S.actions.guess_move(el);
+    };
+    document.addEventListener('pointerup', letGo);
+    document.addEventListener('pointercancel', letGo);
+  });
   S.actions.guess_skip = () => { store.set(guessKey(), { skipped: true }); renderMap(); window.scrollTo(0, 0); };
   S.actions.guess_send = async (f) => {
+    const miss = [...f.querySelectorAll('input.untouched')];
+    if (miss.length) {
+      miss.forEach((x) => x.closest('.gq').classList.add('need'));
+      miss[0].closest('.gq').scrollIntoView({ block: 'center', behavior: 'smooth' });
+      miss[0].focus({ preventScroll: true });
+      return;
+    }
     const g = Object.fromEntries(GQ.map((q) => [q, Number(f.elements.namedItem(q).value)]));
     // правду считает база; без сети или на старой базе — по карте класса, она та же
     let res = { g, truth: truthOf(classCards()), n: N, offline: false };
