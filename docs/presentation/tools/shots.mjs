@@ -75,7 +75,7 @@ try {
     await ev('scrollTo(0, 0)'); await shot(`map-${lng}`);
   }
   // русская версия: весь сценарий
-  await ev(`[...document.querySelectorAll('[data-a="open_card"]')].find((x) => (x.querySelector('.dnum, .num')?.innerText || '').replace(/\\s/g, '').endsWith('2')).click()`); await sleep(900);
+  await ev(`[...document.querySelectorAll('[data-a="open_card"]')].find((x) => (x.querySelector('.vnum, .dnum, .num')?.innerText || '').replace(/\\s/g, '').endsWith('2')).click()`); await sleep(900);
   await shot('card-ru');
   await scrollTo('.numbers'); await shot('numbers-ru');
   await scrollTo('[data-a="request"][data-offer="talk"]');

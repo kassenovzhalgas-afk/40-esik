@@ -107,7 +107,8 @@ function avatar(seed, sphereId, head = false) {
     <path d="M28.3 32.6c2.1 1.9 5.3 1.9 7.4 0" stroke="#2b211c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
     ${top}${extra}</svg>`;
 }
-const ava = (seed, sphereId, cls = '') => `<span class="ava${cls ? ` ${cls}` : ''}">${avatar(seed, sphereId)}<span class="ava-s">${ic(`s-${sphereId}`)}</span></span>`;
+// знак сферы в квадратной плитке — как логотип компании в карточке вакансии; без нарисованных лиц
+const ava = (seed, sphereId, cls = '') => `<span class="ava tile${cls ? ` ${cls}` : ''}">${ic(`s-${sphereId}`)}</span>`;
 const ic = (id, cls = '') => `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const mi = (id, cls = '') => `<span class="mi${cls ? ` ${cls}` : ''}">${ic(id)}</span>`;
 const note = (icon, text, kind = '') => `<p class="note${kind ? ` ${kind}` : ''}">${ic(icon)}<span>${esc(text)}</span></p>`;
@@ -201,6 +202,17 @@ function chrome() {
   $('#lang-kz').classList.toggle('on', lang() === 'kz');
   $('#lang-ru').classList.toggle('on', lang() === 'ru');
   $('#home-link').setAttribute('href', href(''));
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const tb = $('#theme-btn');
+  tb.setAttribute('aria-pressed', String(dark));
+  tb.setAttribute('aria-label', t(dark ? 'theme_light' : 'theme_dark'));
+  tb.title = t(dark ? 'theme_light' : 'theme_dark');
+  tb.innerHTML = ic(dark ? 'sun' : 'moon');
+  // зелёная кнопка в шапке — как «Войти» у Astana Hub: главное действие ученика, мои встречи
+  const cta = $('#head-cta');
+  cta.hidden = S.demo || /^#\/me\b/.test(location.hash) || !store.get('my_code');
+  cta.setAttribute('href', href('me'));
+  cta.textContent = t('my_requests');
   document.body.classList.toggle('is-demo', S.demo);
   const bar = $('#demobar');
   const tabs = $('#tabbar');
@@ -208,12 +220,13 @@ function chrome() {
   tabs.hidden = !S.demo;
   if (!S.demo) { bar.innerHTML = ''; tabs.innerHTML = ''; return; }
   bar.innerHTML = `<div class="demobar-in">
-      <span class="demotag">${t('demo_tag')}</span><span class="demotxt">${t('demo_ribbon')}</span>
+      <span class="demotxt">${t('demo_ribbon')}</span>
       <button class="iconbtn" data-a="demo_help" aria-expanded="false" aria-label="${esc(t('demo_how'))}" title="${esc(t('demo_how'))}">${ic('help')}</button>
       <button class="iconbtn" data-a="demo_reset" aria-label="${esc(t('demo_reset'))}" title="${esc(t('demo_reset'))}">${ic('reset')}</button>
     </div>
     <ol class="demohelp" hidden>${[1, 2, 3, 4, 5].map((i) => `<li>${t(`demo_step${i}`)}</li>`).join('')}</ol>`;
-  tabs.innerHTML = ROLES.map(([r, icon]) => `<a href="#/demo/${r}"${S.role === r ? ' class="on" aria-current="page"' : ''}>${ic(icon)}<span>${t(`role_${r}`)}</span></a>`).join('');
+  tabs.innerHTML = `<div class="tabs-in">${ROLES.map(([r]) => `<a href="#/demo/${r}"${S.role === r ? ' class="on" aria-current="page"' : ''}>${t(`role_${r}`)}</a>`).join('')}</div>`;
+  tabs.querySelector('.on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
 function view(html, { stage = '', wide = false, dark = false } = {}) {
@@ -266,25 +279,26 @@ function facade() {
     return `<i class="on" style="--k:${k++};${paint(sp)}">${avatar(`f${i}`, sp, true)}</i>`;
   }).join('');
 }
-const strip = (lit) => Array.from({ length: 40 }, (_, i) => (i < lit ? `<i class="on" style="--k:${i}"></i>` : '<i></i>')).join('');
 const menuRow = (to, icon, title, sub = '') => `<a href="${to}">${mi(icon)}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ic('chev', 'chev')}</a>`;
 
 async function home() {
   const code = store.get('my_code');
   const saved = store.get('saved', []);
+  // как на главной Astana Hub: светлая карточка «о чём это» и тёмная карточка с главным действием
   const stage = `<section class="stage home"><div class="stage-in">
-    <div class="facade" aria-hidden="true">${facade()}</div>
-    <div class="stage-copy">
+    <div class="hero-card">
       <h1>${t('home_title')}</h1>
       <p class="lead">${t('tagline')}</p>
+    </div>
+    <div class="stage-copy code-card">
       <form class="codebox" data-a="go_code" novalidate>
         <label class="lbl" for="class-code">${t('home_code')}</label>
         ${otp('code', 6, 'class-code')}
-        <button class="btn gold wide">${t('open')}${ic('arrow')}</button>
+        <button class="btn gold wide">${t('open')}</button>
         <small>${t('home_code_hint')}</small>
       </form>
-      ${code ? `<a class="btn glass wide" href="${href(`c/${esc(code)}`)}">${ic('door')}${t('my_class_map')} · ${esc(code)}</a>` : ''}
-      <a class="btn glass wide" href="#/demo/student">${ic('eye')}${t('demo_jury')}</a>
+      ${code ? `<a class="btn ghost wide" href="${href(`c/${esc(code)}`)}">${ic('door')}${t('my_class_map')}: ${esc(code)}</a>` : ''}
+      <a class="btn ghost wide" href="#/demo/student">${ic('eye')}${t('demo_jury')}</a>
     </div>
   </div></section>`;
   view(`<div class="home-b">
@@ -302,7 +316,8 @@ async function home() {
     ${saved.length ? `<h2 class="h-sec">${t('saved_here')}</h2><nav class="menu">${saved.map((s) => (s.kind === 'teacher'
       ? menuRow(`#/t/${esc(s.token)}`, 'board', t('saved_teacher', { cls: s.cls }))
       : menuRow(`#/e/${esc(s.token)}`, 'door', t('saved_parent', { n: s.n, cls: s.cls })))).join('')}</nav>` : ''}
-    <p class="privacy">${ic('lock')}${t('privacy_line')}</p>`, { stage });
+    <p class="privacy">${ic('lock')}${t('privacy_line')}</p>
+    <p class="credit"><a href="https://commons.wikimedia.org/wiki/Category:Aktobe" target="_blank" rel="noopener">${t('photo_credit')}</a></p>`, { stage });
   S.actions.go_code = (f) => {
     const c = f.code.value.trim().toUpperCase();
     if (c.length < 6) { toast(t('home_code_short')); f.code.focus(); return; }
@@ -334,19 +349,22 @@ function door(k, i = 0) {
 
 // строка списка на карте класса: кто за дверью, какие встречи предлагает и сколько учеников уже хотят (группа — от трёх)
 const offersOf = (k) => { const order = L.OFFERS.map((o) => o.id); return [...k.offers].sort((x, y) => order.indexOf(x) - order.indexOf(y)); };
-function doorRow(k, i = 0) {
+function doorRow(k) {
   const plate = !S.map?.class ? '' : k.scope === 'class' ? t('card_n', { n: k.number }) : t(`scope_${k.scope}`);
   const sub = [k.employer ? name(byId(L.EMPLOYER, k.employer)) : '', eduName(k.edu), k.returned ? t('returned_short') : ''].filter(Boolean).join(' · ');
   const got = Math.min(n(k.interest), 3);
   const mine = k.requested || k.meeting;
-  const foot = k.meeting ? `<span class="dstat ok">${ic('calendar')}<span>${esc(when(k.meeting.starts_at))}</span></span>`
-    : k.requested ? `<span class="dstat ok">${ic('check')}<span>${t('you_requested')}</span></span>`
-      : `<span class="dq${got >= 3 ? ' full' : ''}"><span class="dqbar" aria-hidden="true">${[0, 1, 2].map((x) => `<i${x < got ? ' class="on"' : ''}></i>`).join('')}</span><small>${got >= 3 ? t('quorum_ok') : got ? t('want_of3', { n: got }) : t('want_none')}</small></span>`;
-  return `<button class="drow${mine ? ' lit' : ''}" style="${paint(k.sphere)};--i:${Math.min(i, 18)}" data-a="open_card" data-id="${k.id}" data-q="${esc(`${prof(k.profession)} ${sphere(k.sphere)}`.toLowerCase())}">
-    <span class="dhead">${ava(`${k.sphere}${k.number}`, k.sphere, 'dava')}
-      <span class="dtitle">${plate ? `<small class="dnum">${esc(plate)}</small>` : ''}<b>${esc(prof(k.profession))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</span></span>
-    <span class="dtags">${offersOf(k).map((o) => `<span class="dtag">${ic(o)}${esc(offerName(o))}</span>`).join('')}</span>
-    <span class="dfoot">${foot}<span class="dgo${mine ? ' ghost' : ''}">${mine ? t('open') : t('want_btn')}</span></span>
+  // статус — первой меткой, как «новое» у вакансии: встреча, запрос, группа собрана или сколько уже хотят
+  const status = k.meeting ? `<span class="vst ok">${ic('calendar')}${esc(when(k.meeting.starts_at))}</span>`
+    : k.requested ? `<span class="vst ok">${ic('check')}${t('you_requested')}</span>`
+      : got >= 3 ? `<span class="vst ok">${ic('users')}${t('quorum_ok')}</span>`
+        : got ? `<span class="vst want">${ic('users')}${t('want_of3', { n: got })}</span>` : '';
+  return `<button class="drow${mine ? ' lit' : ''}" style="${paint(k.sphere)}" data-a="open_card" data-id="${k.id}" data-q="${esc(`${prof(k.profession)} ${sphere(k.sphere)}`.toLowerCase())}">
+    <span class="vtop">${ava(`${k.sphere}${k.number}`, k.sphere, 'vava')}<span class="vco">${esc(sphere(k.sphere))}</span>${plate ? `<span class="vnum">${esc(plate)}</span>` : ''}</span>
+    <b class="vtitle">${esc(prof(k.profession))}</b>
+    ${sub ? `<span class="vdesc">${esc(sub)}</span>` : ''}
+    <span class="vpills">${status}${offersOf(k).map((o) => `<span class="vpill">${ic(o)}${esc(offerName(o))}</span>`).join('')}
+      <span class="dgo${mine ? ' ghost' : ''}">${mine ? t('open') : t('want_btn')}</span></span>
   </button>`;
 }
 
@@ -414,7 +432,7 @@ function guessQuiz() {
       <button class="btn gold wide">${ic('eye')}${t('guess_go')}</button>
       <p class="gpriv">${ic('shield')}<span>${t('guess_private')}</span></p>
     </form>
-    <button class="linkbtn gskip" data-a="guess_skip">${t('guess_skip')}${ic('arrow')}</button>`, { stage });
+    <button class="linkbtn gskip" data-a="guess_skip">${t('guess_skip')}</button>`, { stage });
   // Пока палец или мышь держат шкалу, классы не меняем: смена стиля ползунка посреди перетаскивания
   // в Chrome обрывает перетаскивание (проверено). Ползунок появляется, когда шкалу отпустили.
   let held = null;
@@ -499,27 +517,29 @@ function renderMap(still = false) {
   const mine = all.filter((k) => k.scope === 'class').length;
   const gs = guessReady() ? store.get(guessKey()) : null;
   const chip = (kind) => `<button class="chip${S.filter.kind === kind ? ' on' : ''}" data-a="filter" data-kind="${kind}">${t(`filter_${kind}`)}</button>`;
+  const links = c ? `<nav class="vlinks">
+      ${guessReady() ? `<button class="vlink" data-a="guess_again">${ic('eye')}${t(gs && !gs.skipped ? 'guess_mine' : 'guess_title')}</button>` : ''}
+      ${all.length ? `<button class="vlink" data-a="numbers_open">${ic('chart')}${t('numbers_short')}</button>` : ''}</nav>` : '';
   const stage = `<section class="stage map"><div class="stage-in">
-    ${c ? `<p class="eyebrow">${esc(schoolName(c.school))}</p><h1>${esc(t('class_title', { grade: c.grade, letter: c.letter }))}</h1>
-      <div class="strip" aria-hidden="true">${strip(mine)}</div>
-      <div class="mapmeta"><p class="stage-sub">${esc(t('doors_open', { n: mine }))}</p>
-      ${guessReady() ? `<button class="linkbtn gagain" data-a="guess_again">${ic('eye')}${t(gs && !gs.skipped ? 'guess_mine' : 'guess_title')}</button>` : ''}</div>`
+    ${c ? `<nav class="crumbs" aria-label="${esc(schoolName(c.school))}"><span>${esc(schoolName(c.school))}</span>${ic('chev')}<span>${esc(t('class_title', { grade: c.grade, letter: c.letter }))}</span></nav>
+      <h1>${esc(t('class_title', { grade: c.grade, letter: c.letter }))}</h1>
+      <p class="stage-sub">${t('map_lead')}</p>${links}`
     : `<p class="eyebrow">${t('city_aktobe')}</p><h1>${t('city_title')}</h1><p class="stage-sub">${t('city_hint')}</p>`}
   </div></section>`;
   view(`
     ${cachedAt ? note('wifioff', t('offline_map', { time: when(new Date(cachedAt).toISOString()) }), 'warn') : ''}
+    ${all.length ? '<div class="toolbar">' : ''}
     ${all.length > 5 ? `<label class="search">${ic('search')}<input type="search" data-input="search" value="${esc(S.filter.q || '')}" placeholder="${esc(t('search_prof'))}" aria-label="${esc(t('search_prof'))}" enterkeyhint="search" autocomplete="off"></label>` : ''}
     ${all.length ? `<div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
       <label class="chip sel${S.filter.sphere ? ' on' : ''}">${ic('filter')}<select data-change="sphere_filter" aria-label="${esc(t('all_spheres'))}">
         <option value="">${t('all_spheres')}</option>
         ${L.SPHERES.filter((s) => used.has(s.id)).map((s) => `<option value="${s.id}"${S.filter.sphere === s.id ? ' selected' : ''}>${esc(name(s))}</option>`).join('')}
-      </select></label></div>` : ''}
+      </select></label></div></div>` : ''}
+    ${c && all.length ? `<p class="vcount">${esc(t('doors_open', { n: mine }))}</p>` : ''}
     ${all.length ? (cards.length ? `<div class="drows${still ? ' still' : ''}">${cards.map(doorRow).join('')}</div>
       <div id="no-hit" hidden>${empty('filter', t('no_cards_filter'))}</div>` : empty('filter', t('no_cards_filter')))
       : empty('door', t('no_cards_title'), t('no_cards'))}
-    ${all.length ? `<button class="teaser" data-a="numbers_open">${mi('chart')}<span><b>${t('numbers_title')}</b><small>${t('numbers_teaser')}</small></span>${ic('chev', 'chev')}</button>` : ''}
-    ${!c ? `<a class="btn ghost wide" href="${href('')}">${ic('key')}${t('home_code')}</a>` : ''}
-    ${c && !S.demo ? `<a class="fab" href="${href('me')}">${ic('ticket')}${t('my_requests')}</a>` : ''}`, { stage, wide: true });
+    ${!c ? `<a class="btn ghost wide" href="${href('')}">${ic('key')}${t('home_code')}</a>` : ''}`, { stage, wide: true });
   S.actions.filter = (el) => { S.filter.kind = el.dataset.kind; renderMap(true); };
   S.actions.sphere_filter = (el) => { S.filter.sphere = el.value; renderMap(true); };
   S.actions.open_card = (el) => openSheet(byId(all, el.dataset.id));
@@ -775,7 +795,7 @@ async function newClass() {
       <div class="field"><span>${t('new_lang')}</span><div class="seg">
         <label><input type="radio" name="lang" value="kz"${lang() === 'kz' ? ' checked' : ''}><span>Қазақша</span></label>
         <label><input type="radio" name="lang" value="ru"${lang() === 'ru' ? ' checked' : ''}><span>Русский</span></label></div></div>
-      <button class="btn gold wide">${t('new_create')}${ic('arrow')}</button>
+      <button class="btn gold wide">${t('new_create')}</button>
     </form>`);
   S.actions.create_class = async (f) => {
     const r = await call('create_class', { p_school: f.school.value, p_grade: Number(f.grade.value), p_letter: f.letter.value, p_lang: f.lang.value, p_students: Number(f.students.value || 0) });
@@ -791,7 +811,7 @@ async function newClass() {
         <li>${shareBox(t('created_step3'), t('students_text', { code: r.code, link: absLink(`c/${r.code}`) }), { icon: 'users' })}</li>
         <li>${shareBox(t('created_step4'), absLink(`s/${r.psych_token}`), { icon: 'shield' })}</li>
       </ol>
-      <a class="btn gold wide" href="${href(`t/${r.teacher_token}`)}">${t('open_dashboard')}${ic('arrow')}</a>`);
+      <a class="btn gold wide" href="${href(`t/${r.teacher_token}`)}">${t('open_dashboard')}</a>`);
   };
 }
 
@@ -1036,7 +1056,7 @@ async function parentNew(token) {
     else remember({ kind: 'parent', token: r.edit_token, n: r.number, cls });
     view(`<div class="done-h">${mi('checkc', 'xl ok')}<h1>${esc(t('p_created', { n: r.number }))}</h1><p class="sub">${t('p_created_sub')}</p></div>
       ${shareBox(t('link_teacher'), absLink(`e/${r.edit_token}`), { warn: t('p_secret'), icon: 'key' })}
-      <a class="btn gold wide" href="${href(`e/${r.edit_token}`)}">${t('p_open_card')}${ic('arrow')}</a>`);
+      <a class="btn gold wide" href="${href(`e/${r.edit_token}`)}">${t('p_open_card')}</a>`);
   };
 }
 
@@ -1228,6 +1248,14 @@ document.addEventListener('click', (e) => {
   if (a === 'copy') { e.preventDefault(); copy(el.dataset.text); return; }
   if (a === 'share') { e.preventDefault(); share(el.dataset.text); return; }
   if (a === 'lang') { setLang(el.dataset.l); route(); return; }
+  if (a === 'theme') {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('40esik:theme', dark ? 'dark' : 'light'); } catch {}
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121517' : '#f9f9f9');
+    chrome();
+    return;
+  }
   if (a === 'demo_help') {
     const box = $('.demohelp');
     box.hidden = !box.hidden;
@@ -1280,6 +1308,26 @@ document.addEventListener('focusout', (e) => { if (e.target.matches?.('.otp inpu
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('#sheet').classList.contains('open')) S.actions.close_sheet?.();
 });
+// Фон — размытые виды Актобе (Wikimedia Commons, авторы в docs/CREDITS.md). Картинки уже размыты и весят по нескольку КБ,
+// поэтому в браузере нет дорогого filter: blur. Листаются сами раз в 7 с; на вкладке в фоне и при «уменьшить движение» стоят.
+const BG = [1, 2, 3, 4, 5, 6].map((n) => `img/aktobe/${n}.jpg`);
+function backdrop() {
+  const track = $('.bg-track');
+  if (!track) return;
+  track.innerHTML = [...BG, BG[0]].map((u) => `<i style="background-image:url('${u}')"></i>`).join('');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let i = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    i += 1;
+    track.style.transition = 'transform 1.4s cubic-bezier(.45, 0, .2, 1)';
+    track.style.transform = `translateX(${-i * 100}%)`;
+    if (i === BG.length) {
+      setTimeout(() => { track.style.transition = 'none'; track.style.transform = 'none'; i = 0; }, 1500);
+    }
+  }, 7000);
+}
+backdrop();
 window.addEventListener('hashchange', route);
 
 setLang(lang());

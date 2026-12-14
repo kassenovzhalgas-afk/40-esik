@@ -27,6 +27,9 @@ const kz = {
   saved_teacher: 'Мұғалім: {cls}',
   saved_parent: 'Менің карточкам №{n} ({cls})',
   privacy_line: 'Аты-жөн, телефон және тіркелу жоқ',
+  theme_dark: 'Қараңғы тақырып',
+  theme_light: 'Жарық тақырып',
+  photo_credit: 'Фон: Ақтөбе көріністері, Wikimedia Commons — Kadik555, Esetok, VisitAktobe, CC BY-SA 4.0',
 
   // жалпы
   no_server: 'Сервер әлі қосылмаған. Демо-сыныпты ашыңыз.',
@@ -90,6 +93,8 @@ const kz = {
   offer_task_meta: 'Мамандықтан оқу тапсырмасы',
   want_btn: 'Қалаймын',
   want_of3: 'Қалайды: {n} / 3',
+  map_lead: 'Сынып ата-аналарының мамандықтары. «Қалаймын» бас — үшеу жиналса, кездесу болады.',
+  numbers_short: 'Қалу ма, кету ме',
   want_none: 'Кездесу — 3 оқушыдан',
   quorum_ok: 'Топ жиналды',
   search_prof: 'Мамандықты іздеу',
@@ -429,6 +434,9 @@ const ru = {
   saved_teacher: 'Учитель: {cls}',
   saved_parent: 'Моя карточка №{n} ({cls})',
   privacy_line: 'Без имён, телефонов и регистрации',
+  theme_dark: 'Тёмная тема',
+  theme_light: 'Светлая тема',
+  photo_credit: 'Фон: виды Актобе, Wikimedia Commons — Kadik555, Esetok, VisitAktobe, CC BY-SA 4.0',
 
   // общее
   no_server: 'Сервер ещё не подключён. Откройте демо-класс.',
@@ -492,6 +500,8 @@ const ru = {
   offer_task_meta: 'Учебная задача из профессии',
   want_btn: 'Хочу',
   want_of3: 'Хотят: {n} из 3',
+  map_lead: 'Профессии родителей твоего класса. Нажми «Хочу» — когда наберётся трое, будет встреча.',
+  numbers_short: 'Остаться или уехать',
   want_none: 'Встреча — от 3 учеников',
   quorum_ok: 'Группа собрана',
   search_prof: 'Найти профессию',
