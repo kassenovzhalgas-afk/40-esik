@@ -66,47 +66,8 @@ function soft(hex, k = 0.86) {
 }
 const paint = (id) => `--c:${color(id)};--cs:${soft(color(id))}`;
 
-// ───────── лица за дверями ─────────
-// Рисованный человек вместо фото: у родителя нет фото и имени. Причёска и тон кожи — от номера карточки,
-// поэтому у каждой двери своё лицо; у сферы — своя деталь: каска, стетоскоп, очки.
-const SKIN = ['#f5d3b3', '#ebc09a', '#d9a47c', '#c68b62'];
-const HAIR = ['#2b211c', '#3a2a21', '#4a3326', '#1f1b18'];
-const HAT = ['industry', 'mining', 'construction', 'energy'];
-const GLASSES = ['education', 'it', 'finance', 'professional'];
-function seedOf(str) {
-  let h = 7;
-  for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return h;
-}
-function avatar(seed, sphereId, head = false) {
-  const h = seedOf(seed);
-  const skin = SKIN[h % 4];
-  const hair = HAIR[(h >>> 3) % 4];
-  const style = (h >>> 5) % 4;
-  const shirt = color(sphereId);
-  const hairs = [
-    `<path d="M19.5 26c-.5-8.5 5-14.5 12.5-14.5s13 6 12.5 14.5c-1.5-3.5-4-6-6.5-6.5-3 2-8.5 2.8-13 1.6-2.4 1-4.6 2.7-5.5 4.9z" fill="${hair}"/>`,
-    `<path d="M18.5 30c-1-11 5-18.5 13.5-18.5S46.5 19 45.5 30c-.3 3-1 5.5-2.5 7.5V27c-4-1-9.5-4-11-7.5-1.5 3.5-7 6.5-11.5 7.5v10.5c-1.5-2-2.2-4.5-2-7.5z" fill="${hair}"/>`,
-    `<g fill="${hair}"><circle cx="22" cy="21" r="5"/><circle cx="28" cy="16.5" r="5.5"/><circle cx="35" cy="16" r="5.5"/><circle cx="41.5" cy="20.5" r="5"/><circle cx="20.5" cy="26" r="3.5"/><circle cx="43.5" cy="26" r="3.5"/></g>`,
-    `<path d="M19.5 27c-1-9 4.5-15.5 12.5-15.5 7 0 12.5 5 12.5 12.5v2.5c-2-4-5-6.5-9-7.5-4.5 3-11 5-16 8z" fill="${hair}"/>`,
-  ];
-  const top = HAT.includes(sphereId)
-    ? `<path d="M19.5 20.5c-.4 2.6 0 4.6.5 5.5h24c.5-.9.9-2.9.5-5.5z" fill="${hair}"/><path d="M18.5 22.5a13.5 12.5 0 0 1 27 0z" fill="#ffc53d"/><rect x="15.5" y="21" width="33" height="4" rx="2" fill="#e9a400"/><path d="M32 10.5v10" stroke="#e9a400" stroke-width="2.2"/>`
-    : hairs[style];
-  const extra = sphereId === 'health'
-    ? '<path d="M25 46c0 6 3.5 9 7 9s7-3 7-9" stroke="#eef3f6" stroke-width="2" fill="none"/><circle cx="32" cy="55" r="2.2" fill="#eef3f6"/>'
-    : GLASSES.includes(sphereId)
-      ? '<g fill="none" stroke="#2b211c" stroke-width="1.5"><circle cx="27.3" cy="28" r="3.7"/><circle cx="36.7" cy="28" r="3.7"/><path d="M31 28h2"/></g>' : '';
-  return `<svg class="face" viewBox="${head ? '13 7 38 38' : '0 0 64 64'}" aria-hidden="true">
-    <path d="M7 66c1-14 11.5-22 25-22s24 8 25 22z" fill="${shirt}"/>
-    <path d="M26.5 44.5 32 50l5.5-5.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>
-    <rect x="27.5" y="35" width="9" height="10" rx="4" fill="${skin}"/>
-    <circle cx="32" cy="27" r="12.5" fill="${skin}"/>
-    <circle cx="24.6" cy="31.2" r="2.1" fill="#f0826a" opacity=".35"/><circle cx="39.4" cy="31.2" r="2.1" fill="#f0826a" opacity=".35"/>
-    <circle cx="27.4" cy="28" r="1.45" fill="#2b211c"/><circle cx="36.6" cy="28" r="1.45" fill="#2b211c"/>
-    <path d="M28.3 32.6c2.1 1.9 5.3 1.9 7.4 0" stroke="#2b211c" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    ${top}${extra}</svg>`;
-}
+// ───────── знак сферы вместо лица ─────────
+// У родителя нет фото и имени, поэтому за дверью — знак сферы.
 // знак сферы в квадратной плитке — как логотип компании в карточке вакансии; без нарисованных лиц
 const ava = (seed, sphereId, cls = '') => `<span class="ava tile${cls ? ` ${cls}` : ''}">${ic(`s-${sphereId}`)}</span>`;
 const ic = (id, cls = '') => `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -271,14 +232,6 @@ function closeSheet(now = false) {
 // Фасад: 40 дверей — примерно столько взрослых рядом с одним классом. Покрашенные — родители, которые уже открыли свою дверь.
 const LIT = [1, 4, 6, 9, 12, 15, 17, 20, 22, 27, 29, 31, 34, 38];
 const PAINT = ['health', 'industry', 'education', 'trade', 'transport', 'agro', 'construction', 'it', 'finance', 'mining', 'service', 'state', 'energy', 'creative'];
-function facade() {
-  let k = 0;
-  return Array.from({ length: 40 }, (_, i) => {
-    if (!LIT.includes(i)) return '<i></i>';
-    const sp = PAINT[k % PAINT.length];
-    return `<i class="on" style="--k:${k++};${paint(sp)}">${avatar(`f${i}`, sp, true)}</i>`;
-  }).join('');
-}
 const menuRow = (to, icon, title, sub = '') => `<a href="${to}">${mi(icon)}<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${ic('chev', 'chev')}</a>`;
 
 async function home() {

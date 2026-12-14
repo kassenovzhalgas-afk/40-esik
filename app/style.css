@@ -1585,3 +1585,10 @@ main .ic, #stage .ic, #sheet .ic { display: none; }
 :root[data-theme="dark"] .codepill { background: var(--deep); box-shadow: inset 0 0 0 1px #1d4a52; }
 .page-h .codepill, :root[data-theme="dark"] .page-h .codepill { background: rgba(255, 255, 255, .1); }
 .page-h .inline input, :root[data-theme="dark"] .page-h .inline input { color: var(--deep); }
+
+/* Цели нажатия — не меньше 44 × 44 px (Apple HIG, WCAG 2.2 п. 2.5.5): правила дизайна выше местами ужимали их до 36–40 px. */
+.lang button, .util .lang button { min-height: 44px; min-width: 44px; }
+.iconbtn, .util .iconbtn, #theme-btn { width: 44px; height: 44px; }
+.chip, .toolbar .chip, .chip.sel select, .toolbar .chip.sel select { min-height: 44px; }
+.btn.sm, .btn.sm.gold, .btn.sm.ghost { min-height: 44px; }
+.pills span { min-height: 44px; }
