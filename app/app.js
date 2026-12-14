@@ -1087,7 +1087,7 @@ async function hall(code) {
         ${gq[q] ? `<em>${esc(t('t_guess_row', { g: gq[q].guess, r: gq[q].truth }))}</em>` : ''}</div>`).join('')}</div>
       <p class="hall-sub">${esc(t('hall_facts', { n: own.length }))}${d.guess ? ` · ${esc(t('t_guess_n', { n: d.guess.devices }))}` : ''}</p>` : '';
     view(`<div class="hall"><p class="eyebrow">${d.class ? esc(clsName(d.class)) : ''}</p><h1>${t('hall_title')}</h1>
-      <p class="hall-n">${esc(t('hall_count', { n: d.cards.length }))}</p>
+      <p class="hall-n">${esc(d.class ? t('doors_open', { n: own.length }) : t('hall_count', { n: d.cards.length }))}</p>
       ${facts}
       <div class="doors big">${d.cards.map(door).join('')}</div></div>`, { wide: true, dark: true });
   };
