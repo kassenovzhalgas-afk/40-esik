@@ -3,7 +3,7 @@
 // Телефон 390 × 844, плотность 2 → PNG 780 × 1688 в docs/presentation/assets/. Для каждого кадра печатается видимый текст.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { platform, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,7 +11,12 @@ const BASE = process.argv[2] ?? 'https://kassenovzhalgas-afk.github.io/40-esik/a
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'assets');
 const PORT = 9500 + Math.floor(Math.random() * 300);
 const prof = mkdtempSync(join(tmpdir(), '40esik-shots-'));
-const proc = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', `--remote-debugging-port=${PORT}`,
+const CHROME = process.env.CHROME ?? {
+  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  linux: 'google-chrome',
+}[platform()];
+const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${prof}`, '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws; let id = 0; const pend = new Map();
@@ -65,6 +70,8 @@ try {
   for (const lng of ['kz', 'ru']) {
     await ev(`localStorage.setItem('lang', '${lng}')`); await send('Page.reload'); await sleep(2500);
     await go('#/demo/student'); await click('[data-a="demo_reset"]'); await sleep(600);
+    // после сброса сначала открывается «Угадай свой класс» — для кадра карты пропускаем
+    await ev(`document.querySelector('[data-a="guess_skip"]')?.click()`); await sleep(900);
     await ev('scrollTo(0, 0)'); await shot(`map-${lng}`);
   }
   // русская версия: весь сценарий
