@@ -332,6 +332,24 @@ function door(k, i = 0) {
   </button>`;
 }
 
+// строка списка на карте класса: кто за дверью, какие встречи предлагает и сколько учеников уже хотят (группа — от трёх)
+const offersOf = (k) => { const order = L.OFFERS.map((o) => o.id); return [...k.offers].sort((x, y) => order.indexOf(x) - order.indexOf(y)); };
+function doorRow(k, i = 0) {
+  const plate = !S.map?.class ? '' : k.scope === 'class' ? t('card_n', { n: k.number }) : t(`scope_${k.scope}`);
+  const sub = [k.employer ? name(byId(L.EMPLOYER, k.employer)) : '', eduName(k.edu), k.returned ? t('returned_short') : ''].filter(Boolean).join(' · ');
+  const got = Math.min(n(k.interest), 3);
+  const mine = k.requested || k.meeting;
+  const foot = k.meeting ? `<span class="dstat ok">${ic('calendar')}<span>${esc(when(k.meeting.starts_at))}</span></span>`
+    : k.requested ? `<span class="dstat ok">${ic('check')}<span>${t('you_requested')}</span></span>`
+      : `<span class="dq${got >= 3 ? ' full' : ''}"><span class="dqbar" aria-hidden="true">${[0, 1, 2].map((x) => `<i${x < got ? ' class="on"' : ''}></i>`).join('')}</span><small>${got >= 3 ? t('quorum_ok') : got ? t('want_of3', { n: got }) : t('want_none')}</small></span>`;
+  return `<button class="drow${mine ? ' lit' : ''}" style="${paint(k.sphere)};--i:${Math.min(i, 18)}" data-a="open_card" data-id="${k.id}" data-q="${esc(`${prof(k.profession)} ${sphere(k.sphere)}`.toLowerCase())}">
+    <span class="dhead">${ava(`${k.sphere}${k.number}`, k.sphere, 'dava')}
+      <span class="dtitle">${plate ? `<small class="dnum">${esc(plate)}</small>` : ''}<b>${esc(prof(k.profession))}</b>${sub ? `<span class="dsub">${esc(sub)}</span>` : ''}</span></span>
+    <span class="dtags">${offersOf(k).map((o) => `<span class="dtag">${ic(o)}${esc(offerName(o))}</span>`).join('')}</span>
+    <span class="dfoot">${foot}<span class="dgo${mine ? ' ghost' : ''}">${mine ? t('open') : t('want_btn')}</span></span>
+  </button>`;
+}
+
 function passes(k) {
   const f = S.filter;
   if (f.sphere && k.sphere !== f.sphere) return false;
@@ -375,7 +393,6 @@ function truthOf(cards) {
     returned: cards.filter((k) => k.returned).length,
   };
 }
-const people = (v, total) => Array.from({ length: total }, (_, i) => `<i style="--k:${i}"${i < v ? ' class="on"' : ''}>${ic('user')}</i>`).join('');
 const twoBars = (labelA, a, labelB, b, total, fmt) => `
   <div class="brow"><span>${esc(labelA)}</span><b>${esc(fmt(a))}</b><div class="bar"><i style="width:${pctOf(a, total)}%"></i></div></div>
   <div class="brow home"><span>${esc(labelB)}</span><b>${esc(fmt(b))}</b><div class="bar"><i style="width:${pctOf(b, total)}%"></i></div></div>`;
@@ -390,7 +407,6 @@ function guessQuiz() {
   // а «Проверить» без ответа на все три вопроса не отправляет в итог класса значения по умолчанию.
   view(`<form class="card guess" data-a="guess_send" novalidate>
       ${GQ.map((q, i) => `<fieldset class="gq"><legend><span class="gnum">${i + 1}</span><span class="gq-t">${t(`guess_q_${q}`)}</span></legend>
-        <div class="gpeople" aria-hidden="true">${people(0, N)}</div>
         <div class="grange"><input type="range" class="untouched" name="${q}" min="0" max="${N}" step="1" value="${start}" style="--p:${((100 * start) / N).toFixed(1)}%" data-input="guess_move" aria-label="${esc(t(`q_${q}`))}">
           <output>${esc(t('of_n', { x: '?', n: N }))}</output></div>
         <p class="gneed">${t('guess_need')}</p>
@@ -410,7 +426,6 @@ function guessQuiz() {
       fs.classList.remove('need');
     }
     el.style.setProperty('--p', `${((100 * v) / N).toFixed(1)}%`);
-    fs.querySelectorAll('.gpeople i').forEach((x, i) => x.classList.toggle('on', i < v));
     fs.querySelector('output').textContent = t('of_n', { x: v, n: N });
   };
   // отпустили шкалу — ответ выбран, даже если нажали ровно туда, где стоял невидимый ползунок (тогда нет события input)
@@ -454,18 +469,22 @@ function guessReveal(res) {
   const { g, truth, n: N } = res;
   const exact = GQ.filter((q) => g[q] === truth[q]).length;
   const of = (x) => t('of_n', { x, n: N });
+  // одна шкала на вопрос: заливка — правда, кольцо — ответ ученика (как «было → стало» в калькуляторе)
   const row = (q) => {
     const d = truth[q] - g[q];
     return `<div class="gr"><b class="gr-q">${t(`q_${q}`)}</b>
-      <div class="gpeople real" aria-hidden="true">${people(truth[q], N)}</div>
-      ${twoBars(t('guess_you'), g[q], t('guess_real'), truth[q], N, of)}
+      <div class="gtrack" style="--g:${pctOf(g[q], N)}%;--r:${pctOf(truth[q], N)}%" aria-hidden="true"><i class="gfill"></i><i class="gmark"></i></div>
+      <div class="glegend"><span class="you"><i></i>${esc(t('guess_you'))}: <b>${esc(of(g[q]))}</b></span><span class="real"><i></i>${esc(t('guess_real'))}: <b>${esc(of(truth[q]))}</b></span></div>
       <p class="gdiff${d === 0 ? ' ok' : ''}">${d === 0 ? ic('check') : ''}${esc(d === 0 ? t('guess_exact') : t(d > 0 ? 'guess_more' : 'guess_less', { n: Math.abs(d) }))}</p></div>`;
   };
+  // самый большой промах — крупно, одной фразой
+  const miss = GQ.reduce((a, q) => (Math.abs(truth[q] - g[q]) > Math.abs(truth[a] - g[a]) ? q : a), GQ[0]);
   const stage = `<section class="stage map"><div class="stage-in">
     <p class="eyebrow">${t('guess_reveal_eyebrow')}</p><h1>${t('guess_reveal_title')}</h1>
     <p class="stage-sub">${esc(t('guess_score', { n: exact }))}</p></div></section>`;
   view(`${res.offline ? note('wifioff', t('guess_offline'), 'warn') : ''}
     <section class="card guess-r">${GQ.map(row).join('')}</section>
+    ${truth[miss] !== g[miss] ? `<div class="gcall">${ic('alert')}<p><b>${esc(t(`q_${miss}`))}.</b> ${esc(t('guess_callout', { g: of(g[miss]), r: of(truth[miss]) }))}</p></div>` : ''}
     <p class="gpunch">${t('guess_punch')}</p>
     <button class="btn gold wide" data-a="guess_open">${ic('door')}${t('guess_open')}</button>`, { stage });
   window.scrollTo(0, 0); // экран сменился без смены адреса
@@ -489,18 +508,36 @@ function renderMap(still = false) {
   </div></section>`;
   view(`
     ${cachedAt ? note('wifioff', t('offline_map', { time: when(new Date(cachedAt).toISOString()) }), 'warn') : ''}
+    ${all.length > 5 ? `<label class="search">${ic('search')}<input type="search" data-input="search" value="${esc(S.filter.q || '')}" placeholder="${esc(t('search_prof'))}" aria-label="${esc(t('search_prof'))}" enterkeyhint="search" autocomplete="off"></label>` : ''}
     ${all.length ? `<div class="filters">${chip('all')}${chip('no_uni')}${chip('college')}${chip('returned')}
       <label class="chip sel${S.filter.sphere ? ' on' : ''}">${ic('filter')}<select data-change="sphere_filter" aria-label="${esc(t('all_spheres'))}">
         <option value="">${t('all_spheres')}</option>
         ${L.SPHERES.filter((s) => used.has(s.id)).map((s) => `<option value="${s.id}"${S.filter.sphere === s.id ? ' selected' : ''}>${esc(name(s))}</option>`).join('')}
       </select></label></div>` : ''}
-    ${all.length ? (cards.length ? `<div class="doors${still ? ' still' : ''}">${cards.map(door).join('')}</div>` : empty('filter', t('no_cards_filter')))
+    ${all.length ? (cards.length ? `<div class="drows${still ? ' still' : ''}">${cards.map(doorRow).join('')}</div>
+      <div id="no-hit" hidden>${empty('filter', t('no_cards_filter'))}</div>` : empty('filter', t('no_cards_filter')))
       : empty('door', t('no_cards_title'), t('no_cards'))}
+    ${all.length ? `<button class="teaser" data-a="numbers_open">${mi('chart')}<span><b>${t('numbers_title')}</b><small>${t('numbers_teaser')}</small></span>${ic('chev', 'chev')}</button>` : ''}
     ${!c ? `<a class="btn ghost wide" href="${href('')}">${ic('key')}${t('home_code')}</a>` : ''}
     ${c && !S.demo ? `<a class="fab" href="${href('me')}">${ic('ticket')}${t('my_requests')}</a>` : ''}`, { stage, wide: true });
   S.actions.filter = (el) => { S.filter.kind = el.dataset.kind; renderMap(true); };
   S.actions.sphere_filter = (el) => { S.filter.sphere = el.value; renderMap(true); };
   S.actions.open_card = (el) => openSheet(byId(all, el.dataset.id));
+  // поиск фильтрует уже нарисованные строки: экран не перерисовывается, клавиатура не прячется
+  S.actions.search = (el) => {
+    S.filter.q = el.value;
+    const q = el.value.trim().toLowerCase();
+    let hits = 0;
+    document.querySelectorAll('.drows .drow').forEach((d) => { const ok = !q || d.dataset.q.includes(q); d.hidden = !ok; hits += ok; });
+    const none = $('#no-hit');
+    if (none) none.hidden = hits > 0;
+  };
+  if (S.filter.q) S.actions.search($('.search input'));
+  S.actions.numbers_open = () => {
+    sheet(`<button class="x" data-a="close_sheet" aria-label="${esc(t('close'))}">${ic('x')}</button>
+      <div class="sheet-body solo"><h2 id="sheet-title" class="sr">${t('numbers_title')}</h2>${numbersBlock('')}</div>`, '');
+    S.actions.close_sheet = () => closeSheet();
+  };
   S.actions.guess_again = () => { if (gs && !gs.skipped) guessReveal(gs); else { guessQuiz(); window.scrollTo(0, 0); } };
 }
 
