@@ -192,30 +192,25 @@ tr.we td { background: var(--soft); font-weight: 700; border-bottom: 0; }
 
 <!-- 7. CustDev и тесты -->
 <section class="slide" id="s7">
-  <h1>Что сказали пользователи и что мы исправили</h1>
+  <h1>Что мы узнали от пользователей</h1>
   <div class="card" style="left:120px; top:250px; width:810px; height:720px">
-    <h2>Интервью и гипотезы</h2>
-    <p class="small"><span class="need">нужно: N интервью — ученики, родители, учитель</span></p>
-    <p class="small">«<span class="need">нужно: цитата ученика дословно</span>» <span class="muted">— ученик 11 класса</span></p>
-    <p class="small">«<span class="need">нужно: цитата родителя дословно</span>» <span class="muted">— родитель</span></p>
+    <h2>Опрос и гипотезы</h2>
+    <p class="small">82 ученика, 13–14.12, анонимно, на казахском и русском; 76 — из Актобе, почти все — НИШ.</p>
     <ul class="small" style="margin-top:22px">
-      <li>H1 · ученики не знают профессий родителей одноклассников: подтвердилась, 79% по опросу</li>
-      <li>H4 · родители готовы дать классу 15 минут в месяц: <span class="need">нужно</span></li>
-      <li>H6 · учителю хватит 5 минут на встречу: <span class="need">нужно</span></li>
+      <li>H1 · не знают профессий родителей одноклассников: <b>подтвердилась</b>, 79%</li>
+      <li>H2 · хотят поговорить со взрослым из интересной профессии: <b>подтвердилась</b>, 95%</li>
+      <li>H5 · родители назовут доход: первый сигнал против — 0 из 2 карточек пилота</li>
+      <li>H3, H4, H6, H7 · нужны интервью — до сдачи не успели</li>
     </ul>
+    <p class="small muted" style="margin-top:22px">Ограничение: одиннадцатиклассников в опросе — 2.</p>
   </div>
   <div class="card" style="left:990px; top:250px; width:810px; height:720px">
-    <h2>Тесты с одиннадцатиклассниками</h2>
-    <table>
-      <tr><th>Задача</th><th>Справились</th><th>Время</th></tr>
-      <tr><td>Найти профессию «через колледж» и попросить разговор</td><td><span class="need">нужно</span></td><td><span class="need">нужно</span></td></tr>
-      <tr><td>Узнать время и место встречи</td><td><span class="need">нужно</span></td><td><span class="need">нужно</span></td></tr>
-      <tr><td>Ввести код и ответить на вопросы</td><td><span class="need">нужно</span></td><td><span class="need">нужно</span></td></tr>
-    </table>
-    <p class="small" style="margin-top:22px"><b>SUS:</b> <span class="need">нужно</span> <span class="muted">(цель 70+)</span></p>
-    <p class="small"><b>Исправили после раунда 1:</b> <span class="need">нужно: 3 проблемы и исправления</span></p>
+    <h2>Пилот и тесты</h2>
+    <p class="small"><b>Пилот идёт:</b> 9 «F» НИШ г. Актобе, согласие учителя подписано 14.12. В день старта — 2 карточки родителей, обе предлагают разговор на 15 минут.</p>
+    <p class="small"><b>Тесты с 11 классом</b> до сдачи не успели. Готовы задачи Т0–Т3 с целями по времени, бланк ведущего и анкета SUS на двух языках.</p>
+    <p class="small"><b>Проверили сами:</b> контраст по WCAG 2.2 AA на фото фона — было 3,4:1, стало от 4,82:1; 375 px без прокрутки вбок; цели нажатия от 44 px.</p>
   </div>
-  <p class="foot"><span>Журналы без имён: docs/interviews.md, docs/testing.md, Excel — docs/journals.xlsx</span><span>7 / 10</span></p>
+  <p class="foot"><span>Журналы без имён: docs/interviews.md, docs/testing.md, docs/pilot-log.md; Excel — docs/journals.xlsx</span><span>7 / 10</span></p>
 </section>
 
 <!-- 8. Отличие -->
@@ -230,7 +225,7 @@ tr.we td { background: var(--soft); font-weight: 700; border-bottom: 0; }
     <tr class="we"><td>40 есік</td><td>родители класса — сеть профессий города</td><td>ученик выбирает сам, результат подтверждён кодом</td></tr>
   </table>
   <div class="band" style="left:120px; top:800px; width:1680px">
-    <p>Взрослых не нужно искать: каждый класс сам приносит около 40 человек, а ссылку им присылает учитель, которому они доверяют. Перед первой дверью ученик угадывает, сколько родителей класса работают в Актобе, — так каждый класс сам меряет, насколько взрослые рядом невидимы. <span class="need">нужно: что из интервью подтверждает отличие</span></p>
+    <p>Взрослых не нужно искать: каждый класс приносит около 40 человек, ссылку им шлёт учитель, которому они доверяют. По опросу 79% учеников Актобе называют не больше двух профессий родителей одноклассников — «Угадай свой класс» меряет это в каждом классе.</p>
   </div>
   <p class="foot"><span>40 есік · Enigma №488</span><span>8 / 10</span></p>
 </section>
@@ -279,10 +274,9 @@ tr.we td { background: var(--soft); font-weight: 700; border-bottom: 0; }
   </div>
   <div class="card" style="left:1320px; top:240px; width:480px; height:520px">
     <h2>Команда</h2>
-    <p class="small"><b>Жалгасхан, капитан</b> — интервью, тесты, опрос, школа, README и презентация</p>
-    <p class="small"><b>Асмир</b> — интерфейс, казахский и русский, офлайн</p>
-    <p class="small"><b>Ерсултан</b> — база, безопасность, автотесты</p>
-    <p class="small"><span class="need">нужно: подтвердить роли</span></p>
+    <p class="small"><b>Жалгасхан, капитан</b> — MVP и база, автотесты, README, презентация, комплект пилота</p>
+    <p class="small"><b>Ерсултан</b> — дизайн, «Угадай свой класс», аудит WCAG</p>
+    <p class="small"><b>Асмир</b> — первый дизайн экранов и билеты встреч</p>
   </div>
   <div style="left:120px; top:800px; width:1680px; display:flex; gap:30px; align-items:center">
     <a class="qr" href="https://kassenovzhalgas-afk.github.io/40-esik/app/#/demo" style="width:170px; height:170px; flex:none"><svg viewBox="0 0 41 41" shape-rendering="crispEdges" aria-label="QR: демо 40 есік"><path fill="#1b2230" d="M4 4h7v1h-7zM13 4h2v1h-2zM17 4h1v1h-1zM20 4h1v1h-1zM22 4h3v1h-3zM27 4h1v1h-1zM30 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM15 5h1v1h-1zM17 5h4v1h-4zM24 5h1v1h-1zM30 5h1v1h-1zM36 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h6v1h-6zM20 6h1v1h-1zM22 6h5v1h-5zM30 6h1v1h-1zM32 6h3v1h-3zM36 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM14 7h3v1h-3zM18 7h4v1h-4zM28 7h1v1h-1zM30 7h1v1h-1zM32 7h3v1h-3zM36 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h2v1h-2zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h3v1h-3zM27 8h1v1h-1zM30 8h1v1h-1zM32 8h3v1h-3zM36 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h2v1h-2zM19 9h2v1h-2zM22 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM30 9h1v1h-1zM36 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h7v1h-7zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h2v1h-2zM23 11h3v1h-3zM28 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h1v1h-1zM17 12h3v1h-3zM21 12h1v1h-1zM23 12h1v1h-1zM26 12h3v1h-3zM30 12h5v1h-5zM4 13h2v1h-2zM12 13h2v1h-2zM16 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM23 13h2v1h-2zM27 13h1v1h-1zM30 13h2v1h-2zM33 13h2v1h-2zM36 13h1v1h-1zM6 14h2v1h-2zM9 14h2v1h-2zM12 14h4v1h-4zM19 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM32 14h1v1h-1zM34 14h2v1h-2zM5 15h4v1h-4zM11 15h1v1h-1zM13 15h3v1h-3zM18 15h1v1h-1zM20 15h1v1h-1zM24 15h5v1h-5zM32 15h4v1h-4zM5 16h1v1h-1zM9 16h3v1h-3zM16 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM32 16h2v1h-2zM35 16h1v1h-1zM4 17h2v1h-2zM7 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM15 17h2v1h-2zM18 17h3v1h-3zM22 17h2v1h-2zM27 17h1v1h-1zM29 17h3v1h-3zM34 17h3v1h-3zM5 18h1v1h-1zM7 18h2v1h-2zM10 18h4v1h-4zM17 18h1v1h-1zM21 18h2v1h-2zM24 18h1v1h-1zM26 18h1v1h-1zM29 18h2v1h-2zM32 18h1v1h-1zM35 18h1v1h-1zM4 19h3v1h-3zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h2v1h-2zM18 19h1v1h-1zM20 19h1v1h-1zM23 19h1v1h-1zM25 19h6v1h-6zM32 19h1v1h-1zM34 19h1v1h-1zM4 20h1v1h-1zM7 20h1v1h-1zM9 20h2v1h-2zM12 20h6v1h-6zM21 20h2v1h-2zM26 20h1v1h-1zM29 20h1v1h-1zM31 20h2v1h-2zM36 20h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM15 21h4v1h-4zM21 21h7v1h-7zM30 21h2v1h-2zM33 21h4v1h-4zM6 22h7v1h-7zM14 22h1v1h-1zM16 22h2v1h-2zM19 22h2v1h-2zM24 22h2v1h-2zM31 22h2v1h-2zM34 22h2v1h-2zM8 23h2v1h-2zM11 23h3v1h-3zM15 23h1v1h-1zM18 23h1v1h-1zM25 23h4v1h-4zM31 23h4v1h-4zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM14 24h3v1h-3zM20 24h2v1h-2zM26 24h1v1h-1zM31 24h3v1h-3zM36 24h1v1h-1zM4 25h1v1h-1zM9 25h1v1h-1zM13 25h3v1h-3zM19 25h1v1h-1zM21 25h3v1h-3zM25 25h3v1h-3zM30 25h2v1h-2zM33 25h1v1h-1zM36 25h1v1h-1zM4 26h1v1h-1zM6 26h3v1h-3zM10 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM19 26h2v1h-2zM24 26h1v1h-1zM26 26h1v1h-1zM30 26h1v1h-1zM32 26h1v1h-1zM35 26h1v1h-1zM4 27h1v1h-1zM7 27h2v1h-2zM11 27h2v1h-2zM18 27h2v1h-2zM23 27h3v1h-3zM29 27h2v1h-2zM32 27h3v1h-3zM4 28h1v1h-1zM7 28h2v1h-2zM10 28h2v1h-2zM13 28h3v1h-3zM18 28h2v1h-2zM21 28h1v1h-1zM23 28h1v1h-1zM26 28h1v1h-1zM28 28h5v1h-5zM36 28h1v1h-1zM12 29h1v1h-1zM14 29h2v1h-2zM17 29h1v1h-1zM20 29h9v1h-9zM32 29h1v1h-1zM34 29h1v1h-1zM36 29h1v1h-1zM4 30h7v1h-7zM13 30h1v1h-1zM18 30h2v1h-2zM21 30h1v1h-1zM25 30h1v1h-1zM27 30h2v1h-2zM30 30h1v1h-1zM32 30h1v1h-1zM34 30h2v1h-2zM4 31h1v1h-1zM10 31h1v1h-1zM12 31h2v1h-2zM16 31h1v1h-1zM18 31h1v1h-1zM20 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM32 31h3v1h-3zM4 32h1v1h-1zM6 32h3v1h-3zM10 32h1v1h-1zM12 32h3v1h-3zM17 32h3v1h-3zM22 32h2v1h-2zM26 32h1v1h-1zM28 32h6v1h-6zM35 32h1v1h-1zM4 33h1v1h-1zM6 33h3v1h-3zM10 33h1v1h-1zM12 33h1v1h-1zM16 33h2v1h-2zM19 33h2v1h-2zM22 33h2v1h-2zM26 33h4v1h-4zM32 33h1v1h-1zM35 33h2v1h-2zM4 34h1v1h-1zM6 34h3v1h-3zM10 34h1v1h-1zM12 34h2v1h-2zM15 34h2v1h-2zM18 34h1v1h-1zM22 34h1v1h-1zM28 34h1v1h-1zM30 34h2v1h-2zM33 34h2v1h-2zM4 35h1v1h-1zM10 35h1v1h-1zM14 35h1v1h-1zM20 35h1v1h-1zM25 35h1v1h-1zM29 35h2v1h-2zM32 35h3v1h-3zM4 36h7v1h-7zM12 36h1v1h-1zM14 36h1v1h-1zM16 36h3v1h-3zM21 36h1v1h-1zM26 36h4v1h-4zM31 36h1v1h-1zM35 36h1v1h-1z"/></svg></a>
